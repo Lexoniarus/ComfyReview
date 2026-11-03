@@ -1,60 +1,78 @@
-# ComfyReview Bereinigung und Abnahme
+# Offene Arbeiten und Abnahme
 
-**Dokumentklasse:** `CURRENT_STATUS`.
+Stand: 2026-11-03. Dieses Dokument führt die verbleibenden Arbeiten am
+eigenständigen ComfyReview zusammen. Aktuelle Zuständigkeiten stehen in der
+[Architektur](ARCHITECTURE.md), verbindliche Regeln in [AGENTS.md](../AGENTS.md).
 
-## Aktueller Schnitt
+## Erledigter Umfang
 
-Eigenständiges ComfyReview aus dem erhaltenen Experimentstand ableiten.
-Bewertung, paarweiser Bildvergleich, Ranking, Curation, Prompt-/LoRA-Katalog,
-Analytics und der native Generator bleiben aktiv. Die Canonical-v18-
-Persistenz und lokale Daten bleiben erhalten. Der unveränderte Referenzstand
-ist im [README](../README.md) benannt.
+- Bildbewertung, Top/Worst, Arena-Vergleich, Kuration, Katalog, Analytics und
+  nativer ComfyUI-Generator bilden den aktiven Umfang.
+- Spiele-/Charakter-Laufzeiten und ihre Ressourcen sind aus der Anwendung
+  entfernt. Bestehende Experimentbranches und lokale ignorierte Daten bleiben
+  erhalten.
+- Die Originalhistorie ist extern gesichert; die historischen Datenbankdateien
+  sind aus den lokalen Git-Referenzen und dem aktiven Objektbestand entfernt.
+- Capability-Diagnose und Generator verwenden einen gemeinsamen Cache-Besitzer.
+- Alle Seiten verwenden eine gemeinsame, pro App konfigurierte Jinja-Umgebung.
+  Der Template-Pfad hängt nicht vom Arbeitsverzeichnis ab.
+- Katalog-Updates ohne neue Inhaltsstufe erhalten den gespeicherten Wert
+  innerhalb derselben Transaktion. Eine explizite neue Stufe bleibt möglich.
+- Historische Protokolle, Entwürfe und doppelte Status-/Regeldokumente sind aus
+  dem aktiven Dokumentbaum entfernt und auf einer Referenz erhalten.
 
-Der Schnitt entfernt die Spiele-/Charakter-/LM-Studio-Laufzeit, UI, Ressourcen,
-CLI-Kommandos und ihre exklusiven Tests. Offline-Importfilter für historische
-Experimentausgaben bleiben zum Schutz des normalen Bildbestandes bestehen.
+## Nächste Bereinigungsschritte
 
-## Danach getrennt bearbeiten
+1. **Ungenutzte Helfer entfernen:** `prompt_store.py`, alte Metadatenansichten,
+   Prompt-Label-Service, Placeholder-Helfer und unbenutzte Pfad-/Dropdown-
+   Funktionen. Zugehörige Tests und Container-Existenzprüfungen gezielt abbauen.
+2. **Dormante Profile stilllegen:** unbenutzten Python-/Repository-CRUD,
+   Identitätsgenerator und Browser-Editor entfernen. V18-Tabellen zunächst
+   erhalten; die Schemaänderung wäre ein eigener versionierter Schritt.
+3. **Browser-Zustand vereinheitlichen:** die nur getestete `DraftSession`
+   entfernen und verbleibende Abbruchverträge an der aktiven `VariantSession`
+   prüfen. `GeneratorStatePersistence` bleibt erhalten.
+4. **Alte Analytics-Kette abbauen:** unbenutzte Recommendations-/Parameter-
+   Präsentation und ältere Berechnungswege entfernen. Aktive Scope-,
+   Kompositions- und Render-Guidance-Abfragen samt Sichtbarkeitsregeln erhalten.
+5. **Generator-Orchestrierung herauslösen:** Quellenwahl, Snapshot-Prüfung,
+   LoRA-Auflösung und Prompt-Zusammensetzung von Einzel- und Batch-Vorbereitung
+   zusammenführen. HTTP-Routen übersetzen anschließend nur ihre DTOs.
+6. **Bild-Lesemodelle verkleinern:** den unbenutzten Listen-/Metadatenweg des
+   Output-Katalogs abbauen; aktiven Review-Resolver, Dateiprüfung und stabile
+   IDs erhalten. Nicht benötigte Metadaten aus dem Review-Vertrag entfernen.
+7. **Importgrenzen schließen:** umfangreiche Paket-Reexports ausdünnen,
+   Offline-Importer aus Runtime-Importketten lösen und Lösch-Dateioperationen
+   aus `services/` hinter den vorhandenen Provider-Port verschieben.
+8. **Kompatibilitätsrouten eingrenzen:** externe Verbraucher alter Formular-
+   und Playground-Endpunkte klären. Beibehaltene Adapter führen auf dieselben
+   fachlichen Verträge; nicht mehr benötigte Endpunkte ausdrücklich stilllegen.
 
-- Unbenutzte Prompt-/Metadaten-Helfer und Frontend-Komponenten abbauen.
-- Dormante Profil-CRUD- und alte Analytics-Pfade prüfen und stilllegen.
-- Fachliche Generator-Orchestrierung aus HTTP-Routen herauslösen.
-- Importwege, Template-Laden und Fixture-Zuständigkeiten vereinheitlichen.
-- CLI und Schema-Migrationsadapter fokussieren, ohne Daten zu verwerfen.
+Jeder Schritt aktualisiert Funktionsmanifest, Coverage-Listen und bestehende
+Diagnosebaseline passend zum entfernten Code. Grenzwerte werden nicht
+abgesenkt. Gemischte Testdateien werden aufgeteilt; aktive UID-, Provenienz-,
+Abbruch-, Rollback- und Sichtbarkeitsverträge bleiben erhalten.
 
-Diese Folgearbeiten sind mit der Scope-Trennung nicht automatisch erledigt.
+Größere Aufteilungen von CLI, Schema-Migrationen und wiederholtem Fixture-
+Aufbau sind nachgelagerte Arbeiten. Unterstützte Importpfade und deren
+Quellschutz werden nicht wegen ihres historischen Namens entfernt.
 
-## Abnahme
+## Prüf- und Abnahmegrenzen
 
-Das gemeinsame Quality-Gate bleibt für den neuen Umfang verpflichtend.
-Python-Core-Coverage und Funktionsmanifest werden nicht abgeschwächt.
-Verhaltenstests müssen weiterhin Bewertung/Restore/Delete, Vergleich,
-Curation-Rollback, Revisionen, Sichtbarkeit, Generator-Handoff, ComfyUI-
-Submission, asynchrone Beobachtung und Recovery schützen.
+Die automatisierte Nachprüfung vom 2026-11-03 besteht nach der Bereinigung:
+778 Python-, 183 Frontend- und 15 Browsertests; 100 % Statement-Coverage für
+5.524 Core-Statements. Das vollständige Gate endet mit `quality gate passed`.
+Formatierung, Linting, Typen, Architektur und Funktionsmanifest bestehen.
 
-Der Projektinhaber prüft anschließend reale Bedienung und ComfyUI-Generation.
-Kein automatisierter Test ersetzt private Daten-/Cutover- oder Hardwareabnahme.
+Vor Integration läuft `python scripts/quality.py` vollständig, zusätzlich
+Dokumentationsprüfer und Linktests. Die beiden Fehlerkorrekturen besitzen
+Regressionen gegen die tatsächliche App-Konfiguration beziehungsweise echte
+temporäre SQLite-Datenbanken. Tests verwenden keine privaten Runtime-Dateien.
 
-## Integrationsprüfung am 2026-11-03
+Die abschließende reale Bedien-, ComfyUI- und Privatdatenabnahme bleibt beim
+Projektinhaber. Private Katalog-Normalisierung und Cutover sind nicht durch
+diese Code-/Dokumentationsarbeit ausgeführt oder freigegeben.
 
-`master` ist als zukünftiger Hauptbranch bestätigt. Der bisherige
-Standalone-Branch enthält noch die Experimenthistorie als Vorfahren. Er darf
-nicht unverändert per normalem Merge auf `master` übernommen werden.
-Ein neuer Integrationsbranch wird direkt auf `origin/master` aufgebaut und
-übernimmt nur den abschließend geprüften Standalone-Dateistand. Bestehende
-Branches und die Experimentreferenz behalten ihre Dateistände. Ihre
-ursprünglichen Commit-IDs sind im externen Backup gesichert; die lokale
-Datenbankbereinigung vom 2026-11-03 schreibt ihre Vorfahren um. GitHubs derzeitiger
-Standardbranch ist noch `refactor/review-boundary`; seine spätere Umstellung
-auf `master` gehört zur gesonderten Veröffentlichung/Integration.
-
-Der bestätigte Capability-Cache-Fehler ist durch einen gemeinsamen Besitzer,
-typisierte Cache-Snapshots, atomaren Dateiersatz und verbraucherübergreifende
-Verhaltenstests behoben. Die übrigen Folgearbeiten oben bleiben offen.
-
-Die freigegebene lokale Historienbereinigung vom 2026-11-03 ist abgeschlossen:
-`arena.sqlite3` und `data/playground.sqlite3` sind nach geprüftem externem Backup
-aus allen lokalen Referenzen und dem aktiven Git-Objektbestand entfernt.
-Die ursprüngliche Historie bleibt vollständig wiederherstellbar. GitHub und
-weitere Klone sind damit noch nicht bereinigt; Veröffentlichung und Integration
-bleiben offen. [Nachweise](IMPLEMENTATION_AUDIT.md).
+Die Übernahme auf den lokalen `master` veröffentlicht keine GitHub-Referenz.
+Die spätere Historienveröffentlichung und Umstellung des GitHub-Standardbranches
+bleiben gesonderte Schritte; siehe [Betrieb](OPERATIONS.md#git-referenzen).

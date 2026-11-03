@@ -3,7 +3,8 @@
 import re
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
+from fastapi.templating import Jinja2Templates
 from fastapi.testclient import TestClient
 
 from routers.arena_router import router as arena_router
@@ -12,13 +13,23 @@ from routers.playground.browse import router as playground_catalog_router
 from routers.playground.generator import router as playground_generator_router
 from routers.stats_router import router as analytics_router
 from routers.top_router import router as top_router
-from templates import ARENA_HTML, INDEX_HTML, TOP_PICTURES_HTML
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _template_application(router: APIRouter) -> FastAPI:
+    application = FastAPI()
+    application.state.page_templates = Jinja2Templates(
+        directory=str(ROOT / "templates")
+    )
+    application.include_router(router)
+    return application
+
+
 def test_top_worst_template_is_a_script_free_jinja_shell() -> None:
-    rendered = TOP_PICTURES_HTML.render()
+    rendered = (
+        TestClient(_template_application(top_router)).get("/top_pictures").text
+    )
 
     assert 'lang="de"' in rendered
     assert "Prüfen" in rendered
@@ -34,8 +45,7 @@ def test_top_worst_template_is_a_script_free_jinja_shell() -> None:
 
 
 def test_top_pictures_url_renders_the_v2_reference_surface() -> None:
-    application = FastAPI()
-    application.include_router(top_router)
+    application = _template_application(top_router)
 
     response = TestClient(application).get(
         "/top_pictures?mode=worst&scope=character-a"
@@ -47,11 +57,10 @@ def test_top_pictures_url_renders_the_v2_reference_surface() -> None:
 
 
 def test_review_template_and_url_use_the_v2_api_surface() -> None:
-    rendered = INDEX_HTML.render()
-    application = FastAPI()
-    application.include_router(review_router)
+    application = _template_application(review_router)
 
     response = TestClient(application).get("/?scope=character-a")
+    rendered = response.text
 
     assert response.status_code == 200
     assert 'data-v2-surface="review"' in rendered
@@ -63,11 +72,10 @@ def test_review_template_and_url_use_the_v2_api_surface() -> None:
 
 
 def test_arena_template_and_url_use_uid_based_v2_controls() -> None:
-    rendered = ARENA_HTML.render()
-    application = FastAPI()
-    application.include_router(arena_router)
+    application = _template_application(arena_router)
 
     response = TestClient(application).get("/arena?scope=character-a")
+    rendered = response.text
 
     assert response.status_code == 200
     assert 'data-v2-surface="arena"' in rendered
@@ -79,8 +87,7 @@ def test_arena_template_and_url_use_uid_based_v2_controls() -> None:
 
 
 def test_playground_generator_url_renders_the_canonical_v2_shell() -> None:
-    application = FastAPI()
-    application.include_router(playground_generator_router)
+    application = _template_application(playground_generator_router)
 
     response = TestClient(application).get("/playground/generator")
     legacy_post = TestClient(application).post("/playground/generator")
@@ -112,8 +119,7 @@ def test_playground_generator_url_renders_the_canonical_v2_shell() -> None:
 
 
 def test_catalog_url_renders_the_revisioned_v2_shell() -> None:
-    application = FastAPI()
-    application.include_router(playground_catalog_router)
+    application = _template_application(playground_catalog_router)
 
     response = TestClient(application).get("/playground/browse")
 
@@ -126,8 +132,7 @@ def test_catalog_url_renders_the_revisioned_v2_shell() -> None:
 
 
 def test_all_analytics_urls_render_one_canonical_v2_shell() -> None:
-    application = FastAPI()
-    application.include_router(analytics_router)
+    application = _template_application(analytics_router)
 
     expected_sections = {
         "/recommendations": "overview",

@@ -3,13 +3,23 @@
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
+from fastapi.templating import Jinja2Templates
+from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from comfyreview.application import PromptCatalogValidationError
+from comfyreview.application import (
+    ContentLevel,
+    CreatePromptComponentCommand,
+    PromptCatalogValidationError,
+)
+from comfyreview.bootstrap import build_application_container, create_app
+from comfyreview.domain import prompt_atom_usages_from_text
+from comfyreview.settings import load_settings
 
 browse = importlib.import_module("routers.playground.browse")
 hub = importlib.import_module("routers.playground.hub")
@@ -56,8 +66,57 @@ class _CatalogViews:
 
 def _request(views: _CatalogViews) -> Request:
     container = SimpleNamespace(prompt_catalog_views=views)
-    application = SimpleNamespace(state=SimpleNamespace(container=container))
+    application = SimpleNamespace(
+        state=SimpleNamespace(
+            container=container,
+            page_templates=Jinja2Templates(
+                directory=str(
+                    Path(__file__).resolve().parents[1] / "templates"
+                )
+            ),
+        )
+    )
     return Request({"type": "http", "app": application})
+
+
+@pytest.mark.parametrize("content_level", tuple(ContentLevel))
+def test_legacy_catalog_update_preserves_persisted_content_level(
+    tmp_path: Path, content_level: ContentLevel
+) -> None:
+    settings = load_settings(base_directory=tmp_path, environ={})
+    container = build_application_container(settings)
+    container.canonical_schema.prepare_startup()
+    component = container.prompt_catalog_service.create_component(
+        CreatePromptComponentCommand(
+            kind="scene",
+            component_key="",
+            name="Original scene",
+            tags=("night",),
+            positive_atoms=prompt_atom_usages_from_text("test scene"),
+            content_level=content_level,
+        )
+    )
+    with TestClient(create_app(container)) as client:
+        response = client.post(
+            "/playground/update",
+            data={
+                "item_id": component.component_uid,
+                "kind": "scene",
+                "name": "Renamed scene",
+                "tags": "night, blue",
+                "pos": "test scene",
+            },
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 303
+    updated = container.prompt_catalog_service.get_component(
+        component.component_uid
+    )
+    assert updated.name == "Renamed scene"
+    assert updated.tags == ("night", "blue")
+    assert updated.content_level is content_level
+    assert updated.standard_revision == component.standard_revision
 
 
 def test_playground_catalog_browse_and_create_urls_render_v2_shell() -> None:

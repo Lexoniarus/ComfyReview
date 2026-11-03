@@ -84,7 +84,7 @@ class PromptCatalogViewService:
         negative_text: str,
         notes: str,
     ) -> PromptComponent:
-        """Atomically update metadata and append immutable prompt content."""
+        """Update authored values without changing the existing content level."""
         return self._catalog.update_component(
             UpdatePromptComponentCommand(
                 component_uid=component_uid,
@@ -93,7 +93,6 @@ class PromptCatalogViewService:
                 notes=notes,
                 positive_atoms=prompt_atom_usages_from_text(positive_text),
                 negative_atoms=prompt_atom_usages_from_text(negative_text),
-                content_level=ContentLevel.STANDARD,
             )
         )
 

@@ -2,20 +2,19 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from comfyreview.api import get_application_container
+from comfyreview.api.templates import render_page
 from comfyreview.application import (
     ArenaMutationError,
     ArenaValidationError,
     RecordArenaDecisionCommand,
 )
-from templates import ARENA_HTML
 
 router = APIRouter()
 
 
 @router.get("/arena", response_class=HTMLResponse)
 def arena(request: Request):
-    del request
-    return ARENA_HTML.render()
+    return render_page(request, "arena.html")
 
 
 @router.post("/arena_result")

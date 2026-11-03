@@ -4,6 +4,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from comfyreview.api import get_application_container
+from comfyreview.api.templates import render_page
 from comfyreview.application import (
     InvalidOutputPathError,
     OutputImageReference,
@@ -18,15 +19,13 @@ from services.context_filters import (
     normalize_subdir,
     normalize_unrated_flag,
 )
-from templates import INDEX_HTML
 
 router = APIRouter()
 
 
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    del request
-    return INDEX_HTML.render()
+    return render_page(request, "index.html")
 
 
 @router.post("/rate")

@@ -1,4 +1,4 @@
-"""Validate active documentation links while preserving historical sources."""
+"""Validate the minimal current documentation tree and its links."""
 
 from __future__ import annotations
 
@@ -12,22 +12,11 @@ HEADING_PATTERN = re.compile(r"^#{1,6}\s+(.+?)\s*$")
 REQUIRED_FILES = (
     "README.md",
     "AGENTS.md",
-    "docs/README.md",
     "docs/ARCHITECTURE.md",
     "docs/DATA_ARCHITECTURE.md",
-    "docs/CODING_STANDARDS.md",
     "docs/OPERATIONS.md",
     "docs/REFACTOR_PLAN.md",
 )
-
-
-def _visible_source_text(path: Path, root: Path, content: str) -> str:
-    """Return navigational Markdown, omitting archived original bodies."""
-    docs = root / "docs"
-    archive_dir = docs / "archive"
-    if path.is_relative_to(archive_dir) and path.name != "README.md":
-        return ""
-    return content
 
 
 def _headings(path: Path) -> set[str]:
@@ -55,7 +44,7 @@ def _headings(path: Path) -> set[str]:
 
 
 def find_documentation_issues(root: Path = ROOT) -> list[str]:
-    """Report missing current links, headings and archive source boundaries."""
+    """Report missing current documents, link targets and headings."""
     root = root.resolve()
     docs = root / "docs"
     issues: list[str] = []
@@ -66,9 +55,7 @@ def find_documentation_issues(root: Path = ROOT) -> list[str]:
     files = sorted((*root.glob("*.md"), *docs.rglob("*.md")))
     heading_cache: dict[Path, set[str]] = {}
     for source in files:
-        content = _visible_source_text(
-            source, root, source.read_text(encoding="utf-8")
-        )
+        content = source.read_text(encoding="utf-8")
         fenced = False
         for line_no, line in enumerate(content.splitlines(), start=1):
             if line.lstrip().startswith((chr(96) * 3, "~~~")):
@@ -116,7 +103,7 @@ def main() -> int:
         print(f"documentation error: {issue}")
     if issues:
         return 1
-    print("documentation check passed: current links and archive boundaries")
+    print("documentation check passed: current documents and links")
     return 0
 
 

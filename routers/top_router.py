@@ -4,6 +4,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from comfyreview.api import get_application_container
+from comfyreview.api.templates import render_page
 from comfyreview.application import (
     AssignCurationCommand,
     CurationMutationError,
@@ -16,15 +17,13 @@ from comfyreview.application import (
     SubmitReviewCommand,
 )
 from services.output_file_service import OutputMutationError
-from templates import TOP_PICTURES_HTML
 
 router = APIRouter()
 
 
 @router.get("/top_pictures", response_class=HTMLResponse)
 def top_pictures(request: Request):
-    del request
-    return TOP_PICTURES_HTML.render()
+    return render_page(request, "top_pictures.html")
 
 
 @router.post("/assign_set")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -269,6 +270,50 @@ def test_entry_points_and_route_contract_remain_compatible() -> None:
     from main import app as main_app
 
     assert main_app is root_app
+
+
+def test_page_templates_use_app_configuration_in_another_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {
+        "/": "index.html",
+        "/arena": "arena.html",
+        "/top_pictures": "top_pictures.html",
+        "/settings": "settings.html",
+        "/playground": "playground_overview.html",
+        "/playground/generator": "playground_generator.html",
+        "/playground/browse": "playground.html",
+        "/playground/create": "playground.html",
+        "/generations": "generations.html",
+        "/stats": "analytics.html",
+        "/recommendations": "analytics.html",
+        "/param_stats": "analytics.html",
+        "/prompt_tokens": "analytics.html",
+    }
+    applications = []
+    for marker in ("first", "second"):
+        directory = tmp_path / marker / "page-templates"
+        directory.mkdir(parents=True)
+        for name in set(pages.values()):
+            (directory / name).write_text(f"{marker}:{name}", encoding="utf-8")
+        container = _container(tmp_path / marker, [])
+        configured = replace(
+            container,
+            settings=replace(
+                container.settings, templates_directory=directory
+            ),
+        )
+        applications.append((marker, create_app(configured)))
+
+    elsewhere = tmp_path / "empty-working-directory"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    for marker, application in applications:
+        with TestClient(application) as client:
+            for url, name in pages.items():
+                response = client.get(url)
+                assert response.status_code == 200, url
+                assert response.text == f"{marker}:{name}", url
 
 
 def test_default_container_wires_canonical_review_runtime(

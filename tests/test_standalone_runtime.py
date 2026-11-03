@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import urllib.request
 from dataclasses import fields
 from pathlib import Path
@@ -20,6 +21,10 @@ def test_standalone_runtime_needs_no_experiment_resources_or_network(
         raise AssertionError("Standalone startup must not connect externally")
 
     monkeypatch.setattr(urllib.request, "urlopen", forbid_connect)
+    shutil.copytree(
+        Path(__file__).resolve().parents[1] / "templates",
+        tmp_path / "templates",
+    )
     data = tmp_path / "data"
     data.mkdir()
     retired_files = (

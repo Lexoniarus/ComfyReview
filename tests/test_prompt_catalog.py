@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from comfyreview.application import (
+    ContentLevel,
     CreatePromptComponentCommand,
     MaterializePromptCandidateCommand,
     NewPromptComponent,
@@ -37,6 +38,55 @@ from comfyreview.repositories.sqlite import (
 class _FixedIdentities:
     def new_component_uid(self) -> str:
         return "prompt-component-fixed"
+
+
+@pytest.mark.parametrize("update_prompt", (False, True))
+def test_catalog_updates_preserve_or_explicitly_replace_content_level(
+    tmp_path: Path, update_prompt: bool
+) -> None:
+    database_path = tmp_path / "canonical.sqlite3"
+    CanonicalSchemaManager(database_path).prepare_startup()
+    service = PromptCatalogService(
+        repository=SqlitePromptCatalogRepository(database_path),
+        identities=_FixedIdentities(),
+    )
+    component = service.create_component(
+        CreatePromptComponentCommand(
+            kind="scene",
+            component_key="scene",
+            name="Scene",
+            positive_atoms=prompt_atom_usages_from_text("moon"),
+            content_level=ContentLevel.SEXY,
+        )
+    )
+    for level in (None, ContentLevel.STANDARD):
+        if update_prompt:
+            updated = service.update_component(
+                UpdatePromptComponentCommand(
+                    component_uid=component.component_uid,
+                    name="Renamed",
+                    tags=("night",),
+                    notes="Updated note",
+                    positive_atoms=component.standard_revision.positive_atoms,
+                    negative_atoms=component.standard_revision.negative_atoms,
+                    content_level=level,
+                )
+            )
+        else:
+            updated = service.update_metadata(
+                UpdatePromptComponentMetadataCommand(
+                    component_uid=component.component_uid,
+                    name="Renamed",
+                    tags=("night",),
+                    notes="Updated note",
+                    content_level=level,
+                )
+            )
+        assert updated.content_level is (
+            ContentLevel.SEXY if level is None else ContentLevel.STANDARD
+        )
+        assert updated.tags == ("night",)
+        assert updated.standard_revision == component.standard_revision
 
 
 def test_prompt_composition_identity_uses_slots_positions_and_revisions() -> (

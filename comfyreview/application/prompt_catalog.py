@@ -105,7 +105,7 @@ class UpdatePromptComponentMetadataCommand:
     name: str
     tags: tuple[str, ...]
     notes: str
-    content_level: ContentLevel = ContentLevel.STANDARD
+    content_level: ContentLevel | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +118,7 @@ class UpdatePromptComponentCommand:
     notes: str
     positive_atoms: tuple[PromptAtomUsage, ...]
     negative_atoms: tuple[PromptAtomUsage, ...]
-    content_level: ContentLevel = ContentLevel.STANDARD
+    content_level: ContentLevel | None = None
 
 
 @dataclass(frozen=True, slots=True)

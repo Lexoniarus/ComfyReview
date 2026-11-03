@@ -237,6 +237,20 @@ class SqlitePromptCatalogRepository:
         finally:
             connection.close()
 
+    def _updated_tags(
+        self,
+        connection: sqlite3.Connection,
+        metadata: UpdatePromptComponentMetadataCommand,
+    ) -> str:
+        content_level = metadata.content_level
+        if content_level is None:
+            content_level = self._get_component(
+                connection, metadata.component_uid
+            ).content_level
+        return self._tags_json(
+            self._content_levels.write(metadata.tags, content_level)
+        )
+
     def update_metadata(
         self,
         command: UpdatePromptComponentMetadataCommand,
@@ -253,11 +267,7 @@ class SqlitePromptCatalogRepository:
                 """,
                 (
                     command.name,
-                    self._tags_json(
-                        self._content_levels.write(
-                            command.tags, command.content_level
-                        )
-                    ),
+                    self._updated_tags(connection, command),
                     command.notes,
                     command.component_uid,
                 ),
@@ -330,11 +340,7 @@ class SqlitePromptCatalogRepository:
                 """,
                 (
                     metadata.name,
-                    self._tags_json(
-                        self._content_levels.write(
-                            metadata.tags, metadata.content_level
-                        )
-                    ),
+                    self._updated_tags(connection, metadata),
                     metadata.notes,
                     component_id,
                 ),

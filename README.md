@@ -1,67 +1,101 @@
 # ComfyReview
 
-ComfyReview ist ein eigenständiges Werkzeug zum Bewerten, Vergleichen,
-Kuratieren und Auswerten von ComfyUI-Bildern. Der native Generator gehört zum
-Produkt: Prompts, LoRAs und Sampler-Einstellungen lassen sich bearbeiten,
-vergleichen und anhand vorhandener Bilder wieder übernehmen.
+ComfyReview bewertet und vergleicht Bilder aus ComfyUI. Es verbindet
+Bildübersichten, Bewertungen und Kuration mit einem Prompt-/LoRA-Katalog,
+Analysen der Generierungseinstellungen und einem eigenen ComfyUI-Generator.
 
-## Funktionen
+## Was die Anwendung bietet
 
-- Review mit unveränderlicher Bewertungshistorie und stabilen Bild-UIDs.
-- Top/Worst, paarweiser Arena-Bildvergleich und Curation.
-- Übersichten und Analysen für Prompt-Kombinationen und Render-Einstellungen.
-- Versionierter Prompt-/LoRA-Katalog mit Inhaltsstufen und Bildbelegen.
-- Generator mit ComfyUI-API, Workflow-Compiler, Verlauf und Output-Recovery.
-- Historische Bildübernahme als exakter Snapshot oder ausdrücklich angepasst
-  an den aktuellen Katalog; keine stillschweigende Umdeutung alter Prompts.
+- **Prüfen:** Bilder bewerten oder löschen; Entscheidungen bleiben als
+  Bewertungshistorie erhalten.
+- **Top / Worst und Arena:** bewertete Bilder durchsuchen und Bilder paarweise
+  vergleichen.
+- **Kuration:** Bilder vorhandenen Sets zuordnen und verschieben, ohne ihre
+  Identität oder Bewertungshistorie zu verlieren.
+- **Katalog:** Prompt-Komponenten und LoRAs mit unveränderlichen Revisionen,
+  expliziten Gewichten und Inhaltsstufen bearbeiten.
+- **Analyse:** beobachtete Prompt-Kombinationen und Render-Einstellungen anhand
+  vorhandener Bildbewertungen untersuchen. Berechnete Empfehlungen sind als
+  solche gekennzeichnet.
+- **Generator:** Prompts, LoRAs und Sampler-Einstellungen zusammenstellen,
+  Varianten vorbereiten, prüfen und an ComfyUI senden. Bildübernahmen können
+  einen historischen Snapshot erhalten oder ausdrücklich an den aktuellen
+  Katalog angepasst werden.
 
-## Start
+## Einrichtung
 
-Python 3.11+ und eine eigene ComfyUI-Instanz mit den im Blueprint benötigten
-Nodes und Modellen werden vorausgesetzt.
+Für die Anwendung werden Python 3.11 oder neuer und eine separat laufende
+ComfyUI-Instanz benötigt. Node.js 24 wird nur für die Entwicklung und die
+Frontend-Prüfungen gebraucht. Die folgenden Befehle im Repository-Verzeichnis
+ausführen:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Unter macOS/Linux die Umgebung mit `source .venv/bin/activate` aktivieren und
+die Beispielkonfiguration mit `cp .env.example .env` kopieren. Eine vorhandene
+lokale `.env` beibehalten und gezielt anpassen.
+
+In `.env` mindestens die Verbindung und den gemeinsamen Bildausgabeordner
+prüfen. `COMFYREVIEW_OUTPUT_ROOT` muss auf die Dateien zeigen, die ComfyUI
+tatsächlich erzeugt. Bei einer entfernten ComfyUI-Instanz muss dieses
+Verzeichnis auch für ComfyReview zugänglich sein.
+
+| Einstellung | Standard / Bedeutung |
+| --- | --- |
+| `COMFYREVIEW_COMFYUI_BASE_URL` | `http://127.0.0.1:8188` |
+| `COMFYREVIEW_OUTPUT_ROOT` | `output/` im Repository; an ComfyUI anpassen |
+| `COMFYREVIEW_DATABASE` | `data/comfyreview.sqlite3` |
+| `COMFYREVIEW_DATA_DIR` | `data/` für lokale Daten und Cache |
+| `COMFYREVIEW_WORKFLOWS_DIR` | `<Datenverzeichnis>/workflows/` |
+| `COMFYREVIEW_HOST`, `COMFYREVIEW_PORT` | `127.0.0.1`, `8000` |
+| `COMFYREVIEW_SOFT_DELETE_TO_TRASH` | `false`; bei `true` gelöschte Dateien im Papierkorb behalten |
+
+Umgebungsvariablen überschreiben `.env`-Einträge. Weitere Einstellungen stehen
+in [`.env.example`](.env.example) und
+[`comfyreview/settings.py`](comfyreview/settings.py).
+
+Der mitgelieferte [Standard-Blueprint](data/workflows/default-character/v4.json)
+benötigt die dort aufgeführten ComfyUI-Nodes und das Upscale-Modell
+`4x-AnimeSharp.pth`. Dazu gehören unter anderem `StringConcatenate`,
+`ImageSharpen` und `ImageScale`. Fehlende Fähigkeiten werden vor der
+Generierung geprüft. Ein Metadaten-Export-Custom-Node oder JSON-Sidecar ist
+für neue Generierungen nicht erforderlich.
+
+```powershell
 python main.py
 ```
 
-Standardadresse: `http://127.0.0.1:8000`. Unter macOS/Linux die Umgebung mit
-`source .venv/bin/activate` aktivieren.
+Anschließend [http://127.0.0.1:8000](http://127.0.0.1:8000) öffnen. Unter
+**Einstellungen → ComfyUI** lässt sich die Verbindung prüfen.
 
-Konfiguration: [`.env.example`](.env.example) als lokale `.env` kopieren.
-Umgebungsvariablen überschreiben Dateieinträge. Die Implementierung liegt in
-[`comfyreview/settings.py`](comfyreview/settings.py).
+## Bilder und Daten
 
-| Variable | Aufgabe |
-| --- | --- |
-| `COMFYREVIEW_OUTPUT_ROOT` | ComfyUI-Bildausgabeverzeichnis |
-| `COMFYREVIEW_DATABASE` | Kanonische ComfyReview-SQLite-Datei |
-| `COMFYREVIEW_DATA_DIR` | Lokale Daten und Cache |
-| `COMFYREVIEW_COMFYUI_BASE_URL` | ComfyUI-API, Standard `http://127.0.0.1:8188` |
-| `COMFYREVIEW_WORKFLOWS_DIR` | Versionierte Workflow-Blueprints |
-| `COMFYREVIEW_PORT` | HTTP-Port, Standard `8000` |
+ComfyReview liest seinen Bildbestand aus einer kanonischen SQLite-Datenbank,
+aktuell Schema v18. Neue Generatorausgaben werden dort registriert. Das
+Einstellen eines Ausgabeordners allein importiert keine vorhandenen Bilder;
+für unterstützte historische Daten gibt es explizite Audit-/Importbefehle.
 
-Neue Generatorausgaben benötigen keinen Metadaten-Export-Custom-Node und
-keinen JSON-Sidecar. Historische Ausgaben können über den expliziten,
-auditierten [Legacy-Import](docs/LEGACY_OUTPUT_IMPORT.md) übernommen werden.
+Eine neue Datenbank wird beim Start angelegt. Vorhandene ältere oder unbekannte
+Schemata werden nicht automatisch migriert. Datenbankdateien, Bilder, Modelle,
+Backups und Zugangsdaten gehören nicht ins Git-Repository.
 
-## Daten und Betrieb
+**Löschen verändert auch die Bilddateien.** Mit
+`COMFYREVIEW_SOFT_DELETE_TO_TRASH=true` bleiben sie unter `_trash` im
+Ausgabeordner erhalten; andernfalls werden die vorgemerkten Dateien nach dem
+erfolgreichen Datenbankeintrag entfernt. Ein fehlgeschlagener Datenbankeintrag
+löst die Rücknahme des Dateiverschiebens aus.
 
-Die Anwendung verwendet eine kanonische SQLite-Datenbank, Schema v18.
-Vorhandene unbekannte oder ältere Schemata werden beim Start nicht automatisch
-migriert. Die Standalone-Trennung verändert keine bestehenden Datenbanken.
-Backups, Migrationen und Cutover sind eigene Operatoraufgaben:
-[Betrieb](docs/OPERATIONS.md) und [Datenarchitektur](docs/DATA_ARCHITECTURE.md).
-Datenbanken, Bilder, lokale Pfade, Modelle und Zugangsdaten bleiben außerhalb
-von Git. Alte Experimentdateien im lokalen Datenverzeichnis bleiben erhalten
-und werden von der Standalone-Laufzeit nicht geöffnet.
+Wartung, Import und Wiederherstellung: [Betrieb](docs/OPERATIONS.md).
 
-## Entwicklung und Prüfungen
+## Entwicklung
 
 ```powershell
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 npm ci
 npx playwright install chromium
 python scripts/quality.py
@@ -69,20 +103,22 @@ python scripts/quality.py
 
 Das gemeinsame Gate prüft Formatierung, Linting, Typen, Python- und
 Frontendtests, Browserregressionen, Core-Coverage, Architektur und das
-Funktionsmanifest. Manuelle Bedien- und echte ComfyUI-Abnahme führt der
-Projektinhaber durch. [Engineering-Regeln](AGENTS.md).
+Funktionsmanifest. Es verwendet isolierte Testdaten und einen lokalen
+ComfyUI-Testanbieter. Die abschließende Prüfung der echten Oberfläche,
+ComfyUI-Instanz und privaten Daten übernimmt der Projektinhaber.
 
-## Erhaltene Experimentreferenz
+| Dokument | Inhalt |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Verbindliche Engineering-Regeln |
+| [Architektur](docs/ARCHITECTURE.md) | Module und Zuständigkeiten |
+| [Datenmodell](docs/DATA_ARCHITECTURE.md) | Identitäten, Fakten und Projektionen |
+| [Betrieb](docs/OPERATIONS.md) | Wartungs- und Wiederherstellungsbefehle |
+| [Offene Arbeiten](docs/REFACTOR_PLAN.md) | Verbleibende Bereinigung und Abnahme |
 
-Card Battler, Character Lab, Character Chronicles und der Cocos-Client sind
-kein Bestandteil der Standalone-Anwendung. Deren Dateistand liegt unverändert
-auf `reference/character-chronicles-experiments-2026-11-02`,
-Commit `5e9157a7b9199c3ef40d08695607176fbed01a58`.
-Die alte Git-Historie einschließlich Originalcommit `34c4aba` wurde vor der
-lokalen Datenbankbereinigung vom 2026-11-03 extern gesichert und durch
-Wiederherstellung geprüft. Die bereinigte Historie verwendet neue Commit-IDs.
-Dieser Git-Branch enthält den versionierten Code und seine Dokumentation;
-ignorierte lokale Datenbanken und Bilder werden durch Git nicht gesichert.
-Die Historienbereinigung wurde nicht veröffentlicht.
-[Betrieb und Wiederherstellung](docs/OPERATIONS.md#git-historienbereinigung-vom-2026-11-03),
-[Dokumentationsübersicht](docs/README.md).
+## Repository-Umfang
+
+Der Hauptbranch ist `master`. Er enthält das eigenständige ComfyReview
+einschließlich Generator. Card Battler und Character Chronicles werden nicht
+als Anwendungsteile mitgeführt. Ihre bestehenden Branches bleiben erhalten;
+die Referenzen sind im [Betriebsdokument](docs/OPERATIONS.md#git-referenzen)
+benannt.

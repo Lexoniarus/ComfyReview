@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 from comfyreview.api.v2_presenters import ImageResponseMapper
 from comfyreview.application import (
@@ -518,6 +519,9 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
     application = FastAPI(title="Comfy Review", lifespan=lifespan)
 
     application.state.container = resources
+    application.state.page_templates = Jinja2Templates(
+        directory=str(resources.settings.templates_directory)
+    )
     application.add_middleware(RequestTracingMiddleware)
     application.mount(
         "/files",

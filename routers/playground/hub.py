@@ -2,27 +2,19 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
+
+from comfyreview.api.templates import render_page
 
 router = APIRouter()
-templates = Jinja2Templates(directory="templates")
 
 
 @router.get("/playground")
 def playground_home(request: Request):
     """Render the Playground combination overview."""
-    return templates.TemplateResponse(
-        request=request,
-        name="playground_overview.html",
-        context={"request": request},
-    )
+    return render_page(request, "playground_overview.html")
 
 
 @router.get("/generations")
 def generations_page(request: Request):
     """Render the canonical generation lifecycle shell."""
-    return templates.TemplateResponse(
-        request=request,
-        name="generations.html",
-        context={"request": request},
-    )
+    return render_page(request, "generations.html")

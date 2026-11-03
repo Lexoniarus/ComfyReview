@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
+
+from comfyreview.api.templates import render_page
 
 router = APIRouter()
-templates = Jinja2Templates(directory="templates")
 
 
 # ===============================
@@ -42,8 +42,6 @@ def prompt_tokens(request: Request):
 
 
 def _analytics_page(request: Request, initial_section: str):
-    return templates.TemplateResponse(
-        request=request,
-        name="analytics.html",
-        context={"request": request, "initial_section": initial_section},
+    return render_page(
+        request, "analytics.html", initial_section=initial_section
     )

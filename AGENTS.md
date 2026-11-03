@@ -157,31 +157,33 @@ runtimes and game clients are outside this repository's active scope.
 The former experiment files are preserved on the local reference branch
 `reference/character-chronicles-experiments-2026-11-02` at
 `5e9157a7b9199c3ef40d08695607176fbed01a58`. On 2026-11-03 the owner authorized
-local removal of historical database blobs after a verified external backup of all original
-history, including original experiment commit
+local removal of historical database blobs after a verified external backup
+of all original history, including original experiment commit
 `34c4abaca54053e4c46128d93b95e1fb89725163`. The reference branch now has
-rewritten ancestry; its tip files are unchanged. See `docs/IMPLEMENTATION_AUDIT.md`
-and `docs/OPERATIONS.md`. Do not reintroduce their runtime,
+rewritten ancestry; its tip files are unchanged. See `docs/OPERATIONS.md`.
+Do not reintroduce their runtime,
 resources or documentation into the standalone application. Local ignored
 experiment databases and outputs are retained; they are not runtime inputs.
 Historical output exclusion in offline import adapters remains supported.
 
-Keep current documentation aligned with the implemented standalone code:
+Keep one focused current source for each concern:
 
-- `README.md`: setup and user-facing behavior.
-- `docs/ARCHITECTURE.md`: current runtime and dependency ownership.
-- `docs/DATA_ARCHITECTURE.md`: schema, provenance and explicit migrations.
-- `docs/CODING_STANDARDS.md`: engineering baseline.
-- `docs/project_status.md` and `docs/IMPLEMENTATION_AUDIT.md`: evidence.
-- `docs/REFACTOR_PLAN.md` and `docs/ACTIVE_WORK.md`: pending cleanup and acceptance.
-- `docs/OPERATIONS.md`: current maintenance and recovery commands.
-- `docs/OPEN_DECISIONS.md` and `docs/CONFIRMED_CONSTRAINTS.md`: unresolved and
-  confirmed standalone decisions.
+- `README.md`: setup, configuration, user-facing behavior and documentation map.
+- `AGENTS.md`: the binding engineering baseline; do not duplicate it in another
+  coding-standards or governance document.
+- `docs/ARCHITECTURE.md`: implemented runtime and dependency ownership.
+- `docs/DATA_ARCHITECTURE.md`: canonical facts, projections and schema policy.
+- `docs/OPERATIONS.md`: current maintenance, import, recovery and Git references.
+- `docs/REFACTOR_PLAN.md`: pending cleanup, decisions and acceptance boundaries.
 
-Historical ComfyReview operator reports under `docs/archive/` are evidence
-for their recorded dates, not proof of current data or acceptance. Preserve
-their recorded bodies. Do not claim private data migrations, hardware smokes,
-coverage or quality gates passed without actual evidence.
+The owner requested a minimal standalone documentation tree on 2026-11-03.
+Historical reports, design references and previous status/rule documents are
+preserved unchanged at `ed2742f` on
+`reference/comfyreview-before-documentation-cleanup-2026-11-03`, rather than in
+an active `docs/archive/` directory. Their recorded evidence remains historical;
+do not reintroduce it as proof of current implementation or acceptance. Do not
+claim private migrations, hardware smokes or quality gates passed without
+actual evidence.
 
 Run `python scripts/check_documentation.py` and
 `python -m pytest tests/test_documentation_links.py` after navigation changes.

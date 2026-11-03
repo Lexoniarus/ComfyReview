@@ -6,16 +6,15 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
 
 from comfyreview.api import get_application_container
+from comfyreview.api.templates import render_page
 from comfyreview.application import (
     PromptCatalogValidationError,
     PromptComponent,
 )
 
 router = APIRouter()
-templates = Jinja2Templates(directory="templates")
 
 
 @router.get("/playground/browse")
@@ -26,22 +25,14 @@ def playground_browse(
 ):
     """Render the API-backed canonical catalog shell."""
     del kind, q
-    return templates.TemplateResponse(
-        request=request,
-        name="playground.html",
-        context={"request": request},
-    )
+    return render_page(request, "playground.html")
 
 
 @router.get("/playground/create")
 def playground_create_page(request: Request, kind: str = "scene"):
     """Render the canonical catalog shell for legacy create URLs."""
     del kind
-    return templates.TemplateResponse(
-        request=request,
-        name="playground.html",
-        context={"request": request},
-    )
+    return render_page(request, "playground.html")
 
 
 @router.post("/playground/create")
