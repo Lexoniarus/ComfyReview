@@ -73,6 +73,7 @@ Die abschließende reale Bedien-, ComfyUI- und Privatdatenabnahme bleibt beim
 Projektinhaber. Private Katalog-Normalisierung und Cutover sind nicht durch
 diese Code-/Dokumentationsarbeit ausgeführt oder freigegeben.
 
-Die Übernahme auf den lokalen `master` veröffentlicht keine GitHub-Referenz.
-Die spätere Historienveröffentlichung und Umstellung des GitHub-Standardbranches
-bleiben gesonderte Schritte; siehe [Betrieb](OPERATIONS.md#git-referenzen).
+Der bereinigte Stand wurde am 2026-11-03 auf GitHubs `master` veröffentlicht;
+`master` ist dort der Standardbranch. Die bestehenden Experimentbranches und
+Archivtags bleiben unverändert. Ihre historischen Git-Objekte und weitere Klone
+sind dadurch nicht bereinigt; siehe [Betrieb](OPERATIONS.md#git-referenzen).

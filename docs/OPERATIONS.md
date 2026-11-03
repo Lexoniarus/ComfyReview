@@ -144,9 +144,11 @@ zurück. Die Ableitung lässt sich idempotent wiederholen.
 
 ## Git-Referenzen
 
-`master` ist der lokale Hauptbranch für das eigenständige ComfyReview.
+`master` ist der GitHub-Standardbranch für das eigenständige ComfyReview.
 Bestehende Card-Battler-/Character-Branches werden durch die Dokumentations-
 und Fehlerbereinigung nicht verändert oder gelöscht.
+
+Die folgenden zusätzlichen Referenzen sind lokal erhalten:
 
 - `reference/character-chronicles-experiments-2026-11-02` erhält den früheren
   Experiment-Dateistand unter `5e9157a7b9199c3ef40d08695607176fbed01a58`.
@@ -171,9 +173,15 @@ git -C recovered-original.git fsck --full
 ```
 
 Das Archiv enthält absichtlich die alten Datenbank-Blobs und bleibt privat.
-Die lokale Historienbereinigung wurde nicht nach GitHub übertragen. Dortige
-Referenzen und der dortige Standardbranch bleiben bis zu einer gesonderten
-Veröffentlichung unverändert. Ein normaler Fetch kann die alte Historie lokal
-erneut einführen. Die spätere Veröffentlichung muss betroffene Referenzen und
-weitere Klone koordiniert behandeln; ein ungezielter Mirror-/Force-Push ist
-kein Bestandteil dieser Bereinigung.
+Am 2026-11-03 wurde die bereinigte Historie ausschließlich auf GitHubs
+`master` veröffentlicht und `master` als Standardbranch gesetzt. Die bisherige
+Remote-Spitze wurde vor dem gezielten Push gegen die geprüfte Originalsicherung
+abgeglichen; eine exakt gebundene Lease schützt vor gleichzeitigem Überschreiben
+neuer Remote-Arbeit.
+
+Die vorhandenen Card-Battler-/Experimentbranches und Archivtags behalten ihre
+ursprünglichen Referenzen. Alte Datenbankobjekte können darüber weiterhin auf
+GitHub erreichbar sein; die Veröffentlichung ist keine Bereinigung sämtlicher
+GitHub-Referenzen oder weiterer Klone. Ein Fetch dieser Historien kann die alten
+Objekte lokal erneut einführen. Diese Referenzen wurden weder gelöscht noch
+mit einem Mirror-/Sammel-Force-Push überschrieben.
