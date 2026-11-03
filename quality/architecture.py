@@ -29,9 +29,10 @@ _SCHEMA_DDL_PREFIXES: Final = (
     "DROP TABLE ",
     "DROP TRIGGER ",
 )
-_LEGACY_SCHEMA_ADAPTER: Final = (
-    "comfyreview/repositories/sqlite/legacy_schema.py"
-)
+_SCHEMA_ADAPTERS: Final = {
+    "comfyreview/repositories/sqlite/canonical_schema.py",
+    "comfyreview/repositories/sqlite/legacy_schema.py",
+}
 _EXTERNAL_MODULES: Final = {"httpx", "requests", "urllib", "websocket"}
 
 
@@ -119,11 +120,21 @@ def _record_import_violations(
             "stores",
         }:
             counts[f"{relative_path}|core.no_technical_dependencies"] += 1
+        if "core" in boundaries and (
+            imported_module.startswith("comfyreview.providers")
+            or imported_module.startswith("comfyreview.repositories")
+        ):
+            rule = f"{relative_path}|core.no_concrete_dependencies"
+            counts[rule] += 1
         if "routes" in boundaries or "services" in boundaries:
             if imported_module.startswith("comfyreview.providers"):
                 counts[f"{relative_path}|output.no_concrete_provider"] += 1
             if imported_root == "scanner":
                 counts[f"{relative_path}|output.no_legacy_scanner"] += 1
+        if "routes" in boundaries and imported_module.startswith(
+            "comfyreview.repositories"
+        ):
+            counts[f"{relative_path}|reviews.no_concrete_adapter"] += 1
 
 
 def _record_sql_violations(
@@ -148,7 +159,7 @@ def _record_schema_ddl_violations(
     relative_path: str,
     tree: ast.AST,
 ) -> None:
-    if relative_path == _LEGACY_SCHEMA_ADAPTER:
+    if relative_path in _SCHEMA_ADAPTERS:
         return
     ddl_literals = sum(
         1 for node in ast.walk(tree) if _is_schema_ddl_literal(node)

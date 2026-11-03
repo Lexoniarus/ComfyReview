@@ -1,7 +1,14 @@
 # ComfyReview Coding Standards
 
-Status: binding target for all new and changed code from 2026-09-28; bootstrap
-foundation implemented 2026-09-29.
+**Dokumentklasse:** `ENGINEERING_RULES` – für die aktuelle ComfyReview-Codebasis.
+
+Status: binding engineering baseline for new/changed code since
+2026-09-28. The earlier canonical schema-v4 cutover occurred 2026-09-30;
+the current code declares **canonical schema v18** (source reviewed
+2026-10-09). See [Implementation Audit](IMPLEMENTATION_AUDIT.md).
+
+These standards bind new and changed standalone ComfyReview code. Product
+scope and documentation ownership are defined in [AGENTS](../AGENTS.md).
 
 The current repository predates this baseline and is not yet fully compliant.
 Existing violations are migration work, not precedent for new code.
@@ -174,13 +181,26 @@ Routes call services. They do not execute SQL or external provider calls.
 - Unsupported schemas fail explicitly; runtime startup does not silently repair
   arbitrary historical layouts.
 - Destructive migration requires backup + explicit offline migration command.
-- Legacy schema DDL exists only in
-  `comfyreview/repositories/sqlite/legacy_schema.py`; architecture tests reject
-  DDL in other Python modules.
+- The one approved catalog-normalization cutover is an explicit operator
+  exception: it is source-hash-bound, writes and validates a distinct output
+  database first, requires `--replace` for installation, and deliberately
+  creates no additional backup. No other migration inherits this exception.
+- Its manual rehearsal runs the distinct output through `python main.py` and
+  the production composition root on a separate port. A rehearsal database
+  changed by manual checks is never promoted; final replacement rebuilds a
+  fresh database from the still hash-matching source and reviewed mapping.
+- Schema DDL exists only in the explicit canonical, legacy and isolated Card
+  POC runtime schema managers; architecture tests reject DDL in ordinary
+  repositories, services and routes.
 - Normal repositories open existing files in `rw` mode and never create or
   upgrade schemas as a side effect of a query or mutation.
 - Known additive legacy repair uses `python -m comfyreview legacy-db upgrade`;
   startup initializes only database files that are completely absent.
+- Canonical version changes use the explicit, backed-up
+  `python -m comfyreview canonical-db upgrade --output PATH` command. The
+  source is not overwritten; startup validates but never performs a version
+  cutover. Optional legacy UI-state import is an explicit migration input, not
+  a runtime fallback.
 
 ## 7. Canonical data vs derived data
 
@@ -221,7 +241,13 @@ Rules:
 
 ## 9. ComfyUI provider rules
 
-- ComfyUI requests live in a provider.
+- A `WorkflowBlueprintRepository` or equivalent source loads versioned graph
+  templates and explicit role mappings.
+- A `WorkflowCompiler` maps a `GenerationRequest` and blueprint to an immutable
+  compiled API graph. It owns graph semantics but no HTTP or output-naming
+  decisions.
+- ComfyUI requests live in a provider. The provider receives compiled graphs
+  and does not discover prompt, sampler or output roles itself.
 - Provider operations use explicit timeouts.
 - Submission and completion are separate concepts for long-running work.
 - A timed-out wait is not automatically a failed generation.
@@ -280,16 +306,25 @@ Do not log secrets or entire private prompt payloads by default.
 
 ## 12. Testing
 
-- Every new Python-core callable has an explicit behavior test and manifest
-  entry.
+- Every stable public Python-core behavior boundary has an explicit behavior
+  test and manifest entry.
+- Constructors, private delegation methods, trivial accessors and dunder
+  methods do not receive separate manifest entries. Complex private domain
+  logic is extracted or covered through the public behavior that owns it.
 - Target 100% Python-core statement coverage.
 - Repositories are tested against temporary SQLite databases.
 - Service tests use repository/provider fakes where that isolates behavior.
 - Provider unit tests do not require a live ComfyUI server.
-- Live ComfyUI integration tests are marked separately.
+- Live ComfyUI integration tests are marked separately; mocks and
+  CI cannot establish successful use of the actual local provider.
 - Migration tests run on copies/fixtures and verify row counts, relationships,
   invariants and source preservation.
 - Architecture tests enforce import/dependency boundaries.
+- **Final manual functional, visual and provider tests are performed
+  by the project owner.** When private data or a real cutover is involved,
+  only the project owner may verify and accept the real operational outcome.
+  Automated tests and external review provide preparation and evidence,
+  **not** that final user acceptance.
 
 ## 13. Frontend
 
@@ -304,7 +339,9 @@ Rules for new/changed frontend code:
   attribute setters, not dynamic HTML strings.
 - Stateful components own and release listeners, timers and requests.
 - Public module boundaries use JSDoc contracts.
-- `checkJs`, ESLint, Prettier and Stylelint belong in the eventual shared gate.
+- The current shared gate already runs `checkJs` (TypeScript checking
+  of JavaScript/JSDoc), ESLint, Prettier, Stylelint, Vitest with coverage
+  and Playwright through `npm run quality`. These are not future work.
 
 ## 14. Quality gate
 
@@ -324,7 +361,8 @@ The gate runs:
 6. Python-core statement coverage check
 7. function-test-manifest check
 8. architecture tests
-9. frontend lint/format/checkJs tests once frontend modules are introduced
+9. frontend `npm run quality`: ESLint, Prettier, Stylelint,
+   `checkJs` via TypeScript, Vitest coverage and Playwright browser tests
 
 ### Legacy ratchet
 
@@ -345,8 +383,15 @@ Rules:
 
 To migrate an existing file, make it fully clean, remove it from the legacy
 file list, remove its diagnostic and architecture exceptions, add behavior
-tests and update the manifest/core scope where applicable. Run the complete
-gate before committing.
+tests and update the manifest/core scope where applicable.
+
+Before each intermediate commit, run focused behavior tests and static checks
+for every changed file. The targeted gate is a fast feedback mechanism only.
+Run the complete automated gate at the end of every refactor slice and before
+integration. **A green gate does not mean final user testing was performed.**
+The project owner performs the final manual tests and explicitly accepts
+the feature or operating procedure; until then report it as awaiting
+user acceptance rather than `final tested` or `released`.
 
 The current baseline is not a claim that the full repository already conforms
 to the target architecture. It is a versioned inventory that prevents new work

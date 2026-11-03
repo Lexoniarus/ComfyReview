@@ -27,6 +27,8 @@ def test_detects_boundary_violations(tmp_path: Path) -> None:
         (
             "import sqlite3\n"
             "from comfyreview.providers import LocalOutputImageCatalog\n"
+            "from comfyreview.repositories.sqlite import "
+            "SqliteReviewRepository\n"
             'connection.execute("SELECT 1")\n'
         ),
     )
@@ -59,12 +61,27 @@ def test_detects_boundary_violations(tmp_path: Path) -> None:
         "routers/example.py|routes.no_sql": 1,
         "routers/example.py|routes.no_sqlite": 1,
         "routers/example.py|output.no_concrete_provider": 1,
+        "routers/example.py|reviews.no_concrete_adapter": 1,
         "services/example.py|output.no_legacy_scanner": 1,
         "services/example.py|services.no_global_config": 1,
         "services/example.py|services.no_sql": 1,
         "services/example.py|services.no_sqlite": 1,
         "stores/example.py|repositories.no_external_calls": 1,
         "stores/schema.py|schema.ddl_location": 1,
+    }
+
+
+def test_core_rejects_concrete_adapters_without_experiment_specific_rules(
+    tmp_path: Path,
+) -> None:
+    _write_module(
+        tmp_path,
+        "comfyreview/domain/prompts.py",
+        "from comfyreview.providers import NativeComfyUiProvider\n"
+        "from comfyreview.repositories.sqlite import SqliteReviewRepository\n",
+    )
+    assert collect_architecture_violations(tmp_path) == {
+        "comfyreview/domain/prompts.py|core.no_concrete_dependencies": 2,
     }
 
 
@@ -103,13 +120,18 @@ def test_application_core_combines_core_and_service_rules(
     assert _rules_for_path("unmanaged/example.py") == ()
 
 
-def test_allows_schema_ddl_only_in_central_legacy_adapter(
+def test_allows_schema_ddl_only_in_registered_schema_adapters(
     tmp_path: Path,
 ) -> None:
     _write_module(
         tmp_path,
         "comfyreview/repositories/sqlite/legacy_schema.py",
         'DDL = "CREATE TABLE allowed (id INTEGER)"\n',
+    )
+    _write_module(
+        tmp_path,
+        "comfyreview/repositories/sqlite/canonical_schema.py",
+        'DDL = "CREATE TABLE allowed_too (id INTEGER)"\n',
     )
 
     assert collect_architecture_violations(tmp_path) == {}
@@ -139,3 +161,29 @@ def test_target_core_has_no_legacy_exceptions() -> None:
     }
 
     assert core_exceptions == {}
+
+
+def test_v2_router_is_a_focused_composition_module() -> None:
+    aggregator = (ROOT / "routers" / "api_v2_router.py").read_text(
+        encoding="utf-8"
+    )
+    feature_modules = {
+        path.stem
+        for path in (ROOT / "routers" / "api_v2").glob("*.py")
+        if path.stem not in {"__init__", "common"}
+    }
+
+    assert "@router." not in aggregator
+    assert feature_modules == {
+        "analytics",
+        "arena",
+        "catalog",
+        "curation",
+        "generations",
+        "images",
+        "playground",
+        "render_guidance",
+        "review",
+        "scopes",
+        "settings",
+    }

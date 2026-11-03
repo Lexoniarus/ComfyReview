@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -37,36 +36,24 @@ class LegacySchemaValidationError(RuntimeError):
         super().__init__(details or "Legacy schema validation failed")
 
 
-class LegacySchemaLifecycle(Protocol):
-    """Define startup validation and explicit legacy schema upgrades."""
+@dataclass(frozen=True)
+class CanonicalSchemaReport:
+    """Describe canonical database validation or schema work."""
 
-    def prepare_startup(self) -> LegacySchemaReport:
-        """Validate existing databases and initialize only missing files."""
+    initialized: bool = False
+    schema_version: int = 0
+    upgraded_from: int | None = None
+    backup_path: Path | None = None
+    warnings: tuple[str, ...] = ()
+
+
+class CanonicalSchemaLifecycle(Protocol):
+    """Own startup validation and first-time canonical database creation."""
+
+    def prepare_startup(self) -> CanonicalSchemaReport:
+        """Validate or atomically create the canonical database."""
         ...
 
-    def validate(
-        self,
-        database_names: Collection[str] | None = None,
-    ) -> LegacySchemaReport:
-        """Inspect selected databases without mutating them."""
-        ...
-
-    def upgrade(
-        self,
-        database_names: Collection[str] | None = None,
-        backup_directory: Path | None = None,
-    ) -> LegacySchemaReport:
-        """Back up and additively upgrade selected legacy databases."""
-        ...
-
-
-class WorkerRuntime(Protocol):
-    """Define ownership of one long-lived background worker."""
-
-    def start(self) -> None:
-        """Start the worker once."""
-        ...
-
-    def stop(self, timeout_seconds: float) -> None:
-        """Signal and await an orderly worker shutdown."""
+    def validate(self) -> CanonicalSchemaReport:
+        """Inspect the canonical database without mutating it."""
         ...

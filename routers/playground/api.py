@@ -1,93 +1,116 @@
-# routers/playground/api.py
+"""JSON endpoints used by the Playground catalog interface."""
+
 from __future__ import annotations
 
-from fastapi import APIRouter, Body
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 
-from typing import Any, Dict, List
-
-from config import (
-    PLAYGROUND_DB_PATH,
-    PROMPT_TOKENS_DB_PATH,
-    DB_PATH,
-)
-
-from stores.playground_store import fetch_token_stats_for_tokens, get_item_by_id
-from stores.prompt_tokens_match import fetch_best_match_preview
-from services.file_urls import existing_png_path_to_url
+from comfyreview.api import get_application_container
+from comfyreview.application import PromptMatchPreview
 
 router = APIRouter()
 
 
-def _split_tokens_csv(text: str) -> List[str]:
-    if not text:
-        return []
-    t = str(text).replace("\n", " ")
-    parts = [p.strip() for p in t.split(",")]
-    return [p for p in parts if p]
-
-
 @router.post("/playground/token_stats")
-def playground_token_stats(payload: dict = Body(...)):
+def playground_token_stats(
+    request: Request,
+    payload: Annotated[dict[str, object], Body()],
+) -> JSONResponse:
+    """Return canonical token statistics for requested prompt atoms."""
     tokens = payload.get("tokens") or []
     scope = payload.get("scope") or "pos"
     model_branch = payload.get("model_branch") or ""
-
     if not isinstance(tokens, list):
-        return JSONResponse({"ok": False, "error": "tokens must be list"}, status_code=400)
-
-    stats = fetch_token_stats_for_tokens(
-        PROMPT_TOKENS_DB_PATH,
-        tokens=[str(t) for t in tokens],
+        return JSONResponse(
+            {"ok": False, "error": "tokens must be list"},
+            status_code=400,
+        )
+    statistics = get_application_container(
+        request
+    ).analytics_service.token_statistics_for(
+        tuple(str(token) for token in tokens),
         scope=str(scope),
         model_branch=str(model_branch),
     )
+    stats = {
+        token: {
+            "n": item.sample_count,
+            "mean": item.mean_score,
+            "lb05": item.lower_bound,
+        }
+        for token, item in statistics.items()
+    }
     return JSONResponse({"ok": True, "stats": stats})
 
 
 @router.post("/playground/api/previews")
-def playground_api_previews(payload: dict = Body(...)):
-    item_ids = payload.get("item_ids") or []
-    scope = payload.get("scope") or "pos"
-    min_hits = int(payload.get("min_hits") or 1)
-    min_runs = int(payload.get("min_runs") or 0)
-    model_branch = payload.get("model_branch") or ""
-
-    if not isinstance(item_ids, list):
-        return JSONResponse({"ok": False, "error": "item_ids must be list"}, status_code=400)
-
-    out: Dict[str, Any] = {}
-
-    for item_id in item_ids:
-        try:
-            iid = int(float(str(item_id)))
-        except Exception:
-            continue
-
-        item = get_item_by_id(PLAYGROUND_DB_PATH, iid)
-        if not item:
-            out[str(item_id)] = None
-            continue
-
-        prompt = item.get("pos") if str(scope) == "pos" else item.get("neg")
-        tokens = _split_tokens_csv(str(prompt or ""))
-
-        best = fetch_best_match_preview(
-            prompt_tokens_db_path=PROMPT_TOKENS_DB_PATH,
-            ratings_db_path=DB_PATH,
-            tokens=tokens,
-            scope=str(scope),
-            min_hits=min_hits,
-            model_branch=str(model_branch),
-            min_runs=min_runs,
+def playground_api_previews(
+    request: Request,
+    payload: Annotated[dict[str, object], Body()],
+) -> JSONResponse:
+    """Resolve catalog UIDs before querying canonical preview evidence."""
+    item_uids = payload.get("item_ids") or []
+    if not isinstance(item_uids, list):
+        return JSONResponse(
+            {"ok": False, "error": "item_ids must be list"},
+            status_code=400,
         )
+    scope = str(payload.get("scope") or "pos")
+    container = get_application_container(request)
+    minimum_hits = max(_nonnegative_int(payload.get("min_hits"), default=1), 1)
+    minimum_runs = _nonnegative_int(
+        payload.get("min_runs"),
+        default=1,
+    )
+    model_branch = str(payload.get("model_branch") or "")
+    views = container.prompt_catalog_views
+    output: dict[str, object] = {}
+    for raw_uid in item_uids:
+        component_uid = str(raw_uid or "").strip()
+        try:
+            tokens = views.prompt_tokens(component_uid, scope=scope)
+        except (KeyError, ValueError):
+            output[component_uid] = None
+            continue
+        best = container.analytics_service.best_prompt_match(
+            tuple(tokens),
+            scope=scope,
+            minimum_hits=minimum_hits,
+            model_branch=model_branch,
+            minimum_ratings=minimum_runs,
+            candidate_limit=container.settings.pool_limit,
+        )
+        output[component_uid] = _preview_with_url(
+            best,
+            container.file_urls.existing_url,
+        )
+    return JSONResponse(output)
 
-        if best and best.get("png_path"):
-            best = dict(best)
-            best["url"] = existing_png_path_to_url(str(best.get("png_path") or ""))
-            if not best["url"]:
-                best = None
 
-        out[str(item_id)] = best
+def _nonnegative_int(value: object, *, default: int) -> int:
+    try:
+        return max(int(str(value)), 0)
+    except (TypeError, ValueError):
+        return default
 
-    return JSONResponse(out)
+
+def _preview_with_url(
+    best: object,
+    image_url: Callable[[str], str],
+) -> dict[str, object] | None:
+    if not isinstance(best, PromptMatchPreview):
+        return None
+    url = image_url(str(best.png_path))
+    if not url:
+        return None
+    return {
+        "json_path": str(best.json_path or ""),
+        "png_path": str(best.png_path),
+        "hits": best.token_hits,
+        "avg_rating": best.average_rating,
+        "runs": best.rating_count,
+        "url": url,
+    }

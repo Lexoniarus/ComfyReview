@@ -1,0 +1,225 @@
+{
+  "format_version": 1,
+  "revision": "playground-compatibility-v1",
+  "control_tags": [
+    "academy_save_consistency",
+    "activity_specific",
+    "adult_cast_only",
+    "adult_only",
+    "conditional",
+    "conditional_selection",
+    "existing_people_required",
+    "night_optional",
+    "private_context",
+    "production_only",
+    "save_uniform_variant_gate_required",
+    "seasonal",
+    "situation_specific",
+    "sports_optional",
+    "story_context_required",
+    "world_environment_only"
+  ],
+  "exclusions": [
+    ["school", "lewd"],
+    ["studio", "lewd"],
+    ["minimal", "lewd"],
+    ["wet", "dramatic"],
+    ["slice of life", "lewd"],
+    ["slice_of_life", "lewd"]
+  ],
+  "requirements": [
+    {
+      "trigger_tag": "rain",
+      "required_tags": ["rain"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "adult_only",
+      "required_tags": ["adult"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "adult_cast_only",
+      "required_tags": ["adult"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "club",
+      "required_tags": ["school"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "kendo",
+      "required_tags": ["school", "sport"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "tech",
+      "required_tags": ["school"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "music",
+      "required_tags": ["school"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "literature",
+      "required_tags": ["school"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "art",
+      "required_tags": ["school"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "swimwear",
+      "required_tags": [],
+      "alternatives": [["water"], ["water_proxy"]]
+    },
+    {
+      "trigger_tag": "beach",
+      "required_tags": [],
+      "alternatives": [["water"], ["water_proxy"]]
+    },
+    {
+      "trigger_tag": "sport",
+      "required_tags": [],
+      "alternatives": [["school"], ["outdoor"]]
+    },
+    {
+      "trigger_tag": "festival",
+      "required_tags": [],
+      "alternatives": [["festival"]]
+    },
+    {
+      "trigger_tag": "mystery",
+      "required_tags": [],
+      "alternatives": [["night"], ["quiet"]]
+    },
+    {
+      "trigger_tag": "isekai",
+      "required_tags": [],
+      "alternatives": [["fantasy"]]
+    },
+    {
+      "trigger_tag": "story_context_required",
+      "required_tags": ["story_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "existing_people_required",
+      "required_tags": ["existing_people_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "academy_save_consistency",
+      "required_tags": ["academy_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "save_uniform_variant_gate_required",
+      "required_tags": ["save_uniform_variant_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "activity_specific",
+      "required_tags": ["activity_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "situation_specific",
+      "required_tags": ["situation_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "private_context",
+      "required_tags": ["private_context_allowed"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "production_only",
+      "required_tags": ["production_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "world_environment_only",
+      "required_tags": ["world_environment_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "conditional",
+      "required_tags": ["conditional_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "conditional_selection",
+      "required_tags": ["conditional_context"],
+      "alternatives": []
+    },
+    {
+      "trigger_tag": "seasonal",
+      "required_tags": [],
+      "alternatives": [
+        ["spring"],
+        ["summer"],
+        ["autumn"],
+        ["winter"],
+        ["season_context"]
+      ]
+    }
+  ],
+  "kind_gates": [
+    {
+      "kind": "atmosphere",
+      "trigger_tag": "rain",
+      "required_active_tags": ["rain"]
+    },
+    {
+      "kind": "atmosphere",
+      "trigger_tag": "club",
+      "required_active_tags": ["school"]
+    },
+    {
+      "kind": "atmosphere",
+      "trigger_tag": "kendo",
+      "required_active_tags": ["school", "sport"]
+    },
+    {
+      "kind": "outfit",
+      "trigger_tag": "adult_only",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "outfit",
+      "trigger_tag": "lewd",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "pose",
+      "trigger_tag": "adult_only",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "pose",
+      "trigger_tag": "lewd",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "expression",
+      "trigger_tag": "adult_only",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "expression",
+      "trigger_tag": "lewd",
+      "required_active_tags": ["adult"]
+    },
+    {
+      "kind": "lighting",
+      "trigger_tag": "dramatic",
+      "required_active_tags": ["night"]
+    }
+  ]
+}

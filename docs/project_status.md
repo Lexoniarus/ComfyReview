@@ -1,95 +1,30 @@
-# Project Status
+# ComfyReview Projektstatus
 
-## Summary
+**Dokumentklasse:** `CURRENT_STATUS`. Scope-Entscheidung: 2026-11-02.
 
-ComfyReview is a public prototype and local workflow tool for reviewing, curating and analyzing ComfyUI image outputs.
+ComfyReview wird als eigenständiges Bildwerkzeug weitergeführt. Review,
+Ranking, paarweiser Arena-Vergleich, Curation, Prompt-/LoRA-Katalog,
+Analytics und Generator sind der aktive Produktumfang.
 
-The project exists because large AI image batches quickly become difficult to review manually. ComfyReview provides a structured local review workflow with ratings, filtering, Arena-style comparisons, statistics, local SQLite storage and generator value handoff.
+Die vorherige Experimentbasis `34c4aba` ist als lokaler Referenz-Branch
+gesichert. Die Trennung entfernt deren Laufzeitabhängigkeiten, Oberflächen
+und Ressourcen, ohne lokale Datenbanken zu ändern. Neuere ComfyReview-
+Generator-/Katalogkorrekturen bleiben erhalten.
 
-## Public framing
+Automatisierte Prüfung, manuelle Produktabnahme und privater Daten-Cutover
+sind getrennte Nachweise. Details: [Implementation Audit](IMPLEMENTATION_AUDIT.md),
+[Refactor](REFACTOR_PLAN.md) und [aktuelle Arbeit](ACTIVE_WORK.md).
 
-Recommended repository framing:
+Das gemeinsame Quality-Gate der Integrationsprüfung vom 2026-11-03 besteht mit
+771 Python-,
+183 Frontend- und 15 Browsertests sowie 100 % Statement-Coverage im definierten
+Python-Core. Die [genauen Prüfgrenzen](IMPLEMENTATION_AUDIT.md) bleiben relevant;
+manuelle Bedien-/Provider-Abnahme und weitere interne Bereinigung sind offen.
 
-```text
-Local FastAPI tool for reviewing, curating and analyzing ComfyUI image outputs with ratings, filters, Arena comparisons, SQLite stats and Playground handoff.
-```
-
-The project should be presented as a practical local AI workflow tool and portfolio project, not as a polished commercial desktop application.
-
-## Current status
-
-The current repository demonstrates a usable local workflow around ComfyUI outputs.
-
-Implemented areas include:
-
-- local FastAPI web app
-- SQLite-backed persistence
-- PNG and JSON sidecar scanning
-- image review and rating flow
-- character and set filtering
-- Top and aggregate views
-- Arena-style image comparison
-- Stats and analysis pages
-- Playground handoff back toward ComfyUI
-- included ComfyUI custom node for metadata export
-- pytest-based test setup
-
-## Workflow assumptions
-
-ComfyReview currently expects a specific local workflow:
-
-- ComfyUI generates PNG files
-- the included `name_meta_export` node creates matching JSON sidecars
-- image outputs are stored in a local output folder
-- ComfyReview scans that folder and stores derived data in local SQLite databases
-- runtime databases, certificates, keys and private image output folders should not be committed
-
-## Local-first scope
-
-The application is designed as a local-first tool.
-
-It is not intended to be:
-
-- a hosted SaaS product
-- a multi-user web service
-- a cloud image platform
-- a finished desktop installer
-- a full production LoRA dataset manager
-
-## Known limitations
-
-Known limitations of the current public prototype:
-
-- setup still requires direct local path configuration
-- metadata extraction depends on the included ComfyUI custom node
-- PNG and JSON sidecar pairs are expected for reliable behavior
-- export and dataset-building logic is not a final production pipeline
-- physical folder layout still influences parts of the workflow
-- documentation may lag behind experimental internal workflow ideas
-
-## Good public indicators
-
-The project is useful as a public portfolio repository because it demonstrates:
-
-- practical Python application structure
-- FastAPI routing and local web UI organization
-- SQLite-backed local persistence
-- workflow-oriented AI tooling
-- integration with an external local AI tool, ComfyUI
-- clear separation between source code and runtime data
-- documentation of assumptions and limitations
-
-## Suggested next polish tasks
-
-Useful future cleanup tasks, if the project is polished further:
-
-- add screenshots or a short GIF to the README
-- add a small sample workflow diagram
-- add a minimal example output pair for scanner testing, only if legally and personally safe
-- pin dependency versions more tightly for reproducible installs
-- add a `.env.example` file for common local configuration values
-- add GitHub Actions for running tests
-
-## License
-
-Project code is licensed under the MIT License. See `LICENSE`.
+`master` ist als zukünftiger Hauptbranch bestätigt. Ein neuer lokaler
+Integrationsbranch enthält den geprüften Standalone-Dateistand in einem Commit
+direkt auf `origin/master`; bestehende Experiment-/Standalone-Branches bleiben
+erhalten. Die Capability-Snapshots haben einen gemeinsamen Besitzer. Push,
+Merge und die Umstellung von GitHubs Standardbranch sind noch nicht erfolgt.
+Die alten SQLite-Blobs in der vorhandenen Historie bleiben ein ausdrücklich
+offener, gesondert freizugebender Bereinigungsschritt.

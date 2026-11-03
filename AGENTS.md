@@ -1,5 +1,7 @@
 # ComfyReview – Repository Engineering Rules
 
+**Dokumentklasse:** `ENGINEERING_RULES` – für geänderten ComfyReview-Code, keine feste Character-Chronicles-Architektur.
+
 Status: binding engineering baseline as of 2026-09-28.
 
 These rules apply to all new and changed code immediately. Existing code that
@@ -50,8 +52,10 @@ extend an existing violation merely because it already exists.
   facts. Do not duplicate large prompt, image or rating payloads per event when
   a normalized relation can preserve the same information.
 - Do not eagerly materialize the full Cartesian product of all possible prompt
-  combinations. Persist combinations when they are used, generated, curated or
-  otherwise become domain-relevant.
+  combinations. Authored catalog entries, drafts and immutable prompt
+  revisions are domain-relevant even before their first generation and must be
+  retained. A composition is persisted when it is explicitly authored,
+  generated, curated or otherwise selected as domain data.
 - Schema changes are explicit and versioned. Runtime startup must not silently
   mutate an unknown or unsupported database into a new schema.
 - Existing databases are never destructively migrated without a backup and an
@@ -60,21 +64,41 @@ extend an existing violation merely because it already exists.
 ## ComfyUI integration
 
 - ComfyUI is an external provider, not part of the domain layer.
-- Workflow submission, job polling, output collection and capability discovery
-  belong to the ComfyUI provider boundary.
+- Workflow blueprint loading belongs behind an injected repository or source.
+- Semantic workflow compilation belongs to a dedicated `WorkflowCompiler`.
+  The compiler maps explicit roles to graph inputs and outputs; it does not
+  perform HTTP calls or decide output naming policy.
+- The ComfyUI provider owns workflow submission, external job status/history,
+  capability discovery and retrieval of raw output descriptors. It accepts
+  already compiled graphs and does not interpret semantic prompt/sampler roles.
+- The application-owned `GenerationOutputCollector` combines those raw
+  descriptors with the injected filesystem output source, canonical SQLite
+  output repository and optional image-geometry projection. File validation,
+  output identity and canonical persistence do not belong inside the ComfyUI
+  API provider.
 - Long-running ComfyUI jobs are modeled as asynchronous work. A client timeout
   is not equivalent to a failed generation.
 - Generated image identity and generation metadata must remain reproducible
   even if output files are moved later.
-- The repository-specific ComfyUI metadata export node remains a technical
-  integration boundary; its payload must be mapped into canonical domain data.
+- Native ComfyUI generation uses the provider API for prompt status/history
+  and output descriptors. The existing output collection and persistence
+  boundaries normalize generation metadata and provenance. New canonical
+  generations must not depend on a repository-specific metadata export custom
+  node or an accompanying JSON sidecar.
+- Historical custom-node JSON sidecars are legacy import evidence only, handled
+  by explicit audited `legacy-output` import adapters. Preserve available raw
+  metadata as provenance, but do not reintroduce sidecars or custom-node export
+  as requirements for the native generation runtime.
 
 ## Tests and quality
 
-- No new concrete Python-Core callable is accepted without an explicit behavior
-  test.
-- Maintain a function-to-test manifest for the Python core. New core functions
-  and methods must be registered there with a counter-test.
+- No new stable concrete public Python-Core behavior boundary is accepted
+  without an explicit behavior test.
+- Maintain a function-to-test manifest for stable public Python-Core behavior
+  boundaries. Constructors, private delegation methods, trivial accessors and
+  dunder methods are tested through public behavior rather than registered as
+  separate contracts. Complex private domain logic must be extracted into a
+  testable policy/value boundary or be fully exercised through the public API.
 - Target 100% statement coverage for the Python core. Any exception must be
   narrow, documented and explicitly approved.
 - Test success paths, failure paths and transactional rollback where relevant.
@@ -86,8 +110,17 @@ extend an existing violation merely because it already exists.
   - repositories do not call ComfyUI
   - domain does not import FastAPI/SQLite/providers
 - Passing linters and tests does not replace responsibility review.
-- The shared quality gate must run formatting, linting, typing, tests, coverage
-  and architecture checks before integration.
+- Before each intermediate commit, run focused behavior tests plus formatting,
+  linting and typing for every changed file. This targeted mode is feedback,
+  not integration evidence.
+- The complete shared quality gate must run formatting, linting, typing,
+  automated Python/frontend/browser tests, coverage and architecture checks
+  at the end of every refactor slice and before integration.
+- **The project owner performs the final manual tests and acceptance.**
+  Developer/CI checks and tool-based review are necessary preparation, not
+  proof of final real UI, provider or private-database acceptance. Record
+  final user test outcomes only when supplied or explicitly confirmed by
+  the project owner; do not assert them from a green CI run.
 
 ## Logging and tracing
 
@@ -116,18 +149,38 @@ extend an existing violation merely because it already exists.
 
 ## Documentation
 
-When behavior or architecture changes, update the relevant documents in the
-same change:
+ComfyReview is a standalone tool for reviewing, comparing, curating and
+analysing images, prompts, LoRAs and sampler settings, including its native
+ComfyUI Generator. Game rules, character simulation, local language-model
+runtimes and game clients are outside this repository's active scope.
 
-- `README.md` for user-facing setup or behavior
-- `docs/ARCHITECTURE.md` for boundaries and runtime topology
-- `docs/CODING_STANDARDS.md` for engineering rules
-- `docs/DATA_ARCHITECTURE.md` for persistence and migration semantics
-- `docs/REFACTOR_PLAN.md` for migration phase status
-- product/status documentation when product scope changes
+The former experiments are preserved unchanged on the local reference branch
+`reference/character-chronicles-experiments-2026-11-02` at
+`34c4abaca54053e4c46128d93b95e1fb89725163`. Do not reintroduce their runtime,
+resources or documentation into the standalone application. Local ignored
+experiment databases and outputs are retained; they are not runtime inputs.
+Historical output exclusion in offline import adapters remains supported.
 
-Documentation describes the actual state. A target architecture must be marked
-as a target until it is implemented.
+Keep current documentation aligned with the implemented standalone code:
+
+- `README.md`: setup and user-facing behavior.
+- `docs/ARCHITECTURE.md`: current runtime and dependency ownership.
+- `docs/DATA_ARCHITECTURE.md`: schema, provenance and explicit migrations.
+- `docs/CODING_STANDARDS.md`: engineering baseline.
+- `docs/project_status.md` and `docs/IMPLEMENTATION_AUDIT.md`: evidence.
+- `docs/REFACTOR_PLAN.md` and `docs/ACTIVE_WORK.md`: pending cleanup and acceptance.
+- `docs/OPERATIONS.md`: current maintenance and recovery commands.
+- `docs/OPEN_DECISIONS.md` and `docs/CONFIRMED_CONSTRAINTS.md`: unresolved and
+  confirmed standalone decisions.
+
+Historical ComfyReview operator reports under `docs/archive/` are evidence
+for their recorded dates, not proof of current data or acceptance. Preserve
+their recorded bodies. Do not claim private data migrations, hardware smokes,
+coverage or quality gates passed without actual evidence.
+
+Run `python scripts/check_documentation.py` and
+`python -m pytest tests/test_documentation_links.py` after navigation changes.
+No billable external AI calls are needed or authorized by standalone cleanup.
 
 ## Git and change discipline
 

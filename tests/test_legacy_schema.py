@@ -13,14 +13,22 @@ from comfyreview.__main__ import main
 from comfyreview.application import LegacySchemaValidationError
 from comfyreview.repositories.sqlite import LegacySchemaManager
 from comfyreview.repositories.sqlite.connection import connect_existing
-from comfyreview.settings import Settings, load_settings
+from comfyreview.settings import (
+    LegacyMigrationSettings,
+    load_legacy_migration_settings,
+)
 
 
-def _settings(tmp_path: Path) -> Settings:
-    return load_settings(base_directory=tmp_path, environ={})
+def _settings(tmp_path: Path) -> LegacyMigrationSettings:
+    return load_legacy_migration_settings(
+        base_directory=tmp_path,
+        environ={},
+    )
 
 
-def _database_paths(settings: Settings) -> tuple[Path, ...]:
+def _database_paths(
+    settings: LegacyMigrationSettings,
+) -> tuple[Path, ...]:
     return (
         settings.ratings_database_path,
         settings.prompt_tokens_database_path,
@@ -79,6 +87,26 @@ def test_startup_initializes_only_fully_missing_databases(
     }
     assert all(path.is_file() for path in _database_paths(settings))
     assert not manager.validate().issues
+
+
+def test_runtime_startup_initializes_only_selected_legacy_database(
+    tmp_path: Path,
+) -> None:
+    settings = _settings(tmp_path)
+    manager = LegacySchemaManager(
+        settings,
+        startup_database_names=("playground",),
+    )
+
+    report = manager.prepare_startup()
+
+    assert report.initialized == ("playground",)
+    assert settings.playground_database_path.is_file()
+    assert all(
+        not path.exists()
+        for path in _database_paths(settings)
+        if path != settings.playground_database_path
+    )
 
 
 def test_startup_does_not_modify_valid_databases(tmp_path: Path) -> None:

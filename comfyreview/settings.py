@@ -19,7 +19,7 @@ _CURATION_SET_KEYS = (
 
 @dataclass(frozen=True)
 class Settings:
-    """Contain every environment-derived ComfyReview setting."""
+    """Contain environment-derived settings required by the live runtime."""
 
     base_directory: Path
     app_host: str
@@ -27,33 +27,36 @@ class Settings:
     output_root: Path
     trash_root: Path
     data_directory: Path
+    canonical_database_path: Path
     templates_directory: Path
     pool_limit: int
-    minimum_runs: int
-    worker_debounce_seconds: int
-    worker_shutdown_timeout_seconds: float
-    curation_database_path: Path
     lora_export_root: Path
     curation_set_keys: tuple[str, ...]
-    worker_queue_database_path: Path
-    ratings_database_path: Path
-    prompt_tokens_database_path: Path
-    arena_database_path: Path
-    playground_database_path: Path
-    combo_prompts_database_path: Path
-    images_database_path: Path
-    prompt_ratings_database_path: Path
     default_max_tries: int
     default_unrated_only: bool
     soft_delete_to_trash: bool
-    playground_rules_enabled: bool
     comfyui_base_url: str
     workflows_directory: Path
-    default_workflow_path: Path
     comfyui_checkpoints_directory: Path
     ssl_enabled: bool
     ssl_certificate_path: Path
     ssl_key_path: Path
+
+
+@dataclass(frozen=True)
+class LegacyMigrationSettings:
+    """Contain database paths used only by explicit legacy maintenance."""
+
+    data_directory: Path
+    ratings_database_path: Path
+    prompt_tokens_database_path: Path
+    arena_database_path: Path
+    curation_database_path: Path
+    playground_database_path: Path
+    combo_prompts_database_path: Path
+    images_database_path: Path
+    prompt_ratings_database_path: Path
+    worker_queue_database_path: Path
 
 
 def _read_env_file(path: Path) -> dict[str, str]:
@@ -84,11 +87,6 @@ def _integer(values: Mapping[str, str], name: str, default: int) -> int:
     return default if value is None or not value.strip() else int(value)
 
 
-def _floating(values: Mapping[str, str], name: str, default: float) -> float:
-    value = values.get(name)
-    return default if value is None or not value.strip() else float(value)
-
-
 def _boolean(values: Mapping[str, str], name: str, default: bool) -> bool:
     value = values.get(name)
     if value is None:
@@ -103,6 +101,26 @@ def _path(values: Mapping[str, str], name: str, default: Path) -> Path:
     return Path(value).expanduser().resolve()
 
 
+def _base_path(base_directory: Path | None) -> Path:
+    """Resolve the configuration base without changing process state."""
+    if base_directory is not None:
+        return Path(base_directory).resolve()
+    return Path(__file__).resolve().parents[1]
+
+
+def _configuration_values(
+    *,
+    base: Path,
+    environ: Mapping[str, str] | None,
+    env_file: Path | None,
+) -> dict[str, str]:
+    """Merge defaults-file values with the selected environment mapping."""
+    file_path = Path(env_file) if env_file is not None else base / ".env"
+    values = _read_env_file(file_path)
+    values.update(dict(os.environ if environ is None else environ))
+    return values
+
+
 def load_settings(
     *,
     base_directory: Path | None = None,
@@ -110,26 +128,24 @@ def load_settings(
     env_file: Path | None = None,
 ) -> Settings:
     """Load typed settings without mutating process environment or files."""
-    base = (
-        Path(base_directory).resolve()
-        if base_directory is not None
-        else Path(__file__).resolve().parents[1]
+    base = _base_path(base_directory)
+    values = _configuration_values(
+        base=base,
+        environ=environ,
+        env_file=env_file,
     )
-    file_path = Path(env_file) if env_file is not None else base / ".env"
-    values = _read_env_file(file_path)
-    values.update(dict(os.environ if environ is None else environ))
 
     output_root = _path(values, "COMFYREVIEW_OUTPUT_ROOT", base / "output")
     data_directory = _path(values, "COMFYREVIEW_DATA_DIR", base / "data")
+    canonical_database_path = _path(
+        values,
+        "COMFYREVIEW_DATABASE",
+        data_directory / "comfyreview.sqlite3",
+    )
     workflows_directory = _path(
         values,
         "COMFYREVIEW_WORKFLOWS_DIR",
         data_directory / "workflows",
-    )
-    prompt_tokens_path = _path(
-        values,
-        "COMFYREVIEW_PROMPT_TOKENS_DB",
-        base / "prompt_tokens.sqlite3",
     )
     return Settings(
         base_directory=base,
@@ -138,45 +154,89 @@ def load_settings(
         output_root=output_root,
         trash_root=output_root / "_trash",
         data_directory=data_directory,
+        canonical_database_path=canonical_database_path,
         templates_directory=base / "templates",
         pool_limit=_integer(values, "COMFYREVIEW_POOL_LIMIT", 128),
-        minimum_runs=_integer(values, "COMFYREVIEW_MIN_RUNS", 3),
-        worker_debounce_seconds=_integer(
-            values,
-            "COMFYREVIEW_MV_DEBOUNCE_SECONDS",
-            20,
-        ),
-        worker_shutdown_timeout_seconds=_floating(
-            values,
-            "COMFYREVIEW_WORKER_SHUTDOWN_TIMEOUT_SECONDS",
-            30.0,
-        ),
-        curation_database_path=_path(
-            values,
-            "COMFYREVIEW_CURATION_DB",
-            data_directory / "curation.sqlite3",
-        ),
         lora_export_root=_path(
             values,
             "COMFYREVIEW_LORA_EXPORT_ROOT",
             output_root / "_lora_export",
         ),
         curation_set_keys=_CURATION_SET_KEYS,
-        worker_queue_database_path=_path(
+        default_max_tries=_integer(
             values,
-            "COMFYREVIEW_MV_QUEUE_DB",
-            data_directory / "mv_jobs.sqlite3",
+            "COMFYREVIEW_DEFAULT_MAX_TRIES",
+            50,
         ),
+        default_unrated_only=_boolean(
+            values,
+            "COMFYREVIEW_DEFAULT_UNRATED_ONLY",
+            False,
+        ),
+        soft_delete_to_trash=_boolean(
+            values,
+            "COMFYREVIEW_SOFT_DELETE_TO_TRASH",
+            False,
+        ),
+        comfyui_base_url=values.get(
+            "COMFYREVIEW_COMFYUI_BASE_URL",
+            "http://127.0.0.1:8188",
+        ),
+        workflows_directory=workflows_directory,
+        comfyui_checkpoints_directory=_path(
+            values,
+            "COMFYREVIEW_CHECKPOINTS_DIR",
+            base / "comfyui_checkpoints",
+        ),
+        ssl_enabled=_boolean(values, "COMFYREVIEW_SSL_ENABLED", False),
+        ssl_certificate_path=_path(
+            values,
+            "COMFYREVIEW_SSL_CERTFILE",
+            base / "certs" / "server.pem",
+        ),
+        ssl_key_path=_path(
+            values,
+            "COMFYREVIEW_SSL_KEYFILE",
+            base / "certs" / "server-key.pem",
+        ),
+    )
+
+
+def load_legacy_migration_settings(
+    *,
+    base_directory: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+    env_file: Path | None = None,
+) -> LegacyMigrationSettings:
+    """Load paths used exclusively by explicit legacy maintenance commands."""
+    base = _base_path(base_directory)
+    values = _configuration_values(
+        base=base,
+        environ=environ,
+        env_file=env_file,
+    )
+    data_directory = _path(values, "COMFYREVIEW_DATA_DIR", base / "data")
+    return LegacyMigrationSettings(
+        data_directory=data_directory,
         ratings_database_path=_path(
             values,
             "COMFYREVIEW_RATINGS_DB",
             base / "ratings.sqlite3",
         ),
-        prompt_tokens_database_path=prompt_tokens_path,
+        prompt_tokens_database_path=_path(
+            values,
+            "COMFYREVIEW_PROMPT_TOKENS_DB",
+            base / "prompt_tokens.sqlite3",
+        ),
         arena_database_path=_path(
             values,
             "COMFYREVIEW_ARENA_DB",
             base / "arena.sqlite3",
+        ),
+        curation_database_path=_path(
+            values,
+            "COMFYREVIEW_CURATION_DB",
+            data_directory / "curation.sqlite3",
         ),
         playground_database_path=_path(
             values,
@@ -198,50 +258,9 @@ def load_settings(
             "COMFYREVIEW_PROMPT_RATINGS_DB",
             data_directory / "prompt_ratings.sqlite3",
         ),
-        default_max_tries=_integer(
+        worker_queue_database_path=_path(
             values,
-            "COMFYREVIEW_DEFAULT_MAX_TRIES",
-            50,
-        ),
-        default_unrated_only=_boolean(
-            values,
-            "COMFYREVIEW_DEFAULT_UNRATED_ONLY",
-            False,
-        ),
-        soft_delete_to_trash=_boolean(
-            values,
-            "COMFYREVIEW_SOFT_DELETE_TO_TRASH",
-            False,
-        ),
-        playground_rules_enabled=_boolean(
-            values,
-            "COMFYREVIEW_PLAYGROUND_RULES_ENABLED",
-            False,
-        ),
-        comfyui_base_url=values.get(
-            "COMFYREVIEW_COMFYUI_BASE_URL",
-            "http://127.0.0.1:8188",
-        ),
-        workflows_directory=workflows_directory,
-        default_workflow_path=_path(
-            values,
-            "COMFYREVIEW_DEFAULT_WORKFLOW",
-            workflows_directory / "_default_character.json",
-        ),
-        comfyui_checkpoints_directory=_path(
-            values,
-            "COMFYREVIEW_CHECKPOINTS_DIR",
-            base / "comfyui_checkpoints",
-        ),
-        ssl_enabled=_boolean(values, "COMFYREVIEW_SSL_ENABLED", False),
-        ssl_certificate_path=_path(
-            values,
-            "COMFYREVIEW_SSL_CERTFILE",
-            base / "certs" / "server.pem",
-        ),
-        ssl_key_path=_path(
-            values,
-            "COMFYREVIEW_SSL_KEYFILE",
-            base / "certs" / "server-key.pem",
+            "COMFYREVIEW_MV_QUEUE_DB",
+            data_directory / "mv_jobs.sqlite3",
         ),
     )
