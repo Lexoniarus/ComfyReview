@@ -21,5 +21,7 @@ Generierungswerkzeug. Die aktive Dokumentation beschreibt diesen Umfang.
 | Frühere ComfyReview-Berichte | [Archiv](archive/README.md) |
 
 Das Archiv ist datierte Evidenz, keine aktuelle Abnahme. Die früheren
-Spiel-/Charakterexperimente sind unverändert über den im Repository-README
-benannten Referenz-Branch erreichbar und gehören nicht zur aktiven Navigation.
+Spiel-/Charakterexperimente sind mit unverändertem Dateistand über den im
+Repository-README benannten Referenz-Branch erreichbar. Ihre ursprüngliche
+Git-Historie liegt zusätzlich im externen Backup vor der lokalen
+Datenbankbereinigung. Sie gehören nicht zur aktiven Navigation.

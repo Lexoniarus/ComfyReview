@@ -75,9 +75,14 @@ Projektinhaber durch. [Engineering-Regeln](AGENTS.md).
 ## Erhaltene Experimentreferenz
 
 Card Battler, Character Lab, Character Chronicles und der Cocos-Client sind
-kein Bestandteil der Standalone-Anwendung. Der unveränderte frühere Stand
-liegt lokal auf `reference/character-chronicles-experiments-2026-11-02`,
-Commit `34c4abaca54053e4c46128d93b95e1fb89725163`.
+kein Bestandteil der Standalone-Anwendung. Deren Dateistand liegt unverändert
+auf `reference/character-chronicles-experiments-2026-11-02`,
+Commit `5e9157a7b9199c3ef40d08695607176fbed01a58`.
+Die alte Git-Historie einschließlich Originalcommit `34c4aba` wurde vor der
+lokalen Datenbankbereinigung vom 2026-11-03 extern gesichert und durch
+Wiederherstellung geprüft. Die bereinigte Historie verwendet neue Commit-IDs.
 Dieser Git-Branch enthält den versionierten Code und seine Dokumentation;
 ignorierte lokale Datenbanken und Bilder werden durch Git nicht gesichert.
-Es wurde nichts veröffentlicht. [Dokumentationsübersicht](docs/README.md).
+Die Historienbereinigung wurde nicht veröffentlicht.
+[Betrieb und Wiederherstellung](docs/OPERATIONS.md#git-historienbereinigung-vom-2026-11-03),
+[Dokumentationsübersicht](docs/README.md).

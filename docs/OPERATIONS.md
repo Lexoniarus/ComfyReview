@@ -1,6 +1,6 @@
 # ComfyReview – Datenbank-, Import- und Wartungsbefehle
 
-**Dokumentklasse:** `CURRENT_OPERATIONS` · **Quellenstand:** `refactor/review-boundary` / Anwendungscode `a5f4131` (2026-10-08).  
+**Dokumentklasse:** `CURRENT_OPERATIONS` · **Quellenstand:** `refactor/review-boundary` / Anwendungscode `4f0913b` (ursprünglich `a5f4131`, 2026-10-08; Git-ID nach lokaler Historienbereinigung).
 **Geltungsbereich:** **gegenwärtige ComfyReview-CLI**, insbesondere Datenbank-/Import-/Wartungsbefehle. Dies ist die **führende Betriebsübersicht**. Das [Legacy Output Import-Dokument](LEGACY_OUTPUT_IMPORT.md) erläutert ausschließlich einen einzelnen historischen Importpfad im Detail.
 
 > **Sicherheit:** Schema-v18-Unterstützung im Code ist **keine Bestätigung**, dass die reale private Datenbank bereits v18 verwendet oder redaktionell normalisiert ist. Rehearsal, Quellhash, validierte Ausgabe, echte Backups, Anwendung im gestoppten Zustand und ausdrückliche Operatorentscheidung sind entscheidend. Vor einem `--replace` den eigenen Datenbestand, den aktuellen CLI-Vertrag, Dateipfade und Sicherungen überprüfen. Die folgenden Beispiele stammen aus der bisherigen Repository-README; ihre realen Pfade sind **Beispiele**, nicht bereits vorhandene private Dateien.
@@ -321,3 +321,40 @@ canonical database; remaining legacy projections retain it until migrated.
 
 
 [Projektstatus](project_status.md) · [Datenarchitektur](DATA_ARCHITECTURE.md) · [Technischer Code-Audit](IMPLEMENTATION_AUDIT.md) · [Zurück zum Start](../README.md).
+
+## Git-Historienbereinigung vom 2026-11-03
+
+Die ursprüngliche Git-Historie einschließlich aller Experimentbranches,
+Archiv-Tags, internen Referenzen und des Stash wurde vor der freigegebenen
+lokalen Entfernung von `arena.sqlite3` und `data/playground.sqlite3` extern
+archiviert. Archivkennung: `2026-11-03-120202`. Der private Ablageort und die
+vollständigen Ref-/Hash-Manifeste stehen im lokalen Übergabeprotokoll; Backups
+und private absolute Pfade gehören nicht ins Repository.
+
+Das Archiv enthält `ComfyReview-before-db-cleanup.bundle`,
+`ComfyReview-git-metadata-before.zip`, `SHA256.json`, `before.json`,
+`commit-map.txt` und eine Wiederherstellungsanleitung. Ein separater Mirror-
+Restore wurde gegen alle 57 Originalreferenzen geprüft und besteht
+`git fsck --full`. Das Bundle enthält absichtlich auch die alten Datenbank-
+Blobs und darf nicht veröffentlicht werden. Ignorierte Runtime-Datenbanken
+und Bilder selbst sind kein Bestandteil des Git-Bundles.
+
+Zur Wiederherstellung zunächst die SHA256-Werte gegen `SHA256.json` prüfen,
+dann aus dem Archivverzeichnis in ein **neues**, bisher nicht vorhandenes
+Verzeichnis klonen:
+
+```powershell
+git clone --mirror ComfyReview-before-db-cleanup.bundle recovered-original.git
+git -C recovered-original.git fsck --full
+```
+
+Das vollständige `.git`-Archiv enthält zusätzlich ursprüngliche Reflogs,
+Konfiguration und Worktree-Verwaltung. Es dient der getrennten Wiederherstellung,
+nicht dem Überschreiben des bereinigten Arbeitsrepositorys. Die Zuordnung alter
+zu neuer Commit-IDs liegt in `commit-map.txt`.
+
+Die Bereinigung gilt für das lokale Repository einschließlich seiner lokalen
+Remote-Tracking-Referenzen. GitHub verwendet weiterhin die ursprünglichen IDs;
+ein normaler Fetch kann die entfernte Historie erneut einführen. Push, Merge,
+die Behandlung weiterer Klone und die spätere Umstellung des Standardbranches
+wurden damit nicht durchgeführt. [Prüfbelege](IMPLEMENTATION_AUDIT.md).

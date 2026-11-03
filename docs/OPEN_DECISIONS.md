@@ -8,12 +8,12 @@
   ausdrücklich akzeptiert und umgestellt?
 - Welche dormanten Profil-/Analytics-Schnittstellen können nach vollständiger
   Verbrauchersuche entfernt werden, ohne Migrationskompatibilität zu verlieren?
-- Wie sollen die alten SQLite-Blobs von `arena.sqlite3` und
-  `data/playground.sqlite3` aus der bereits veröffentlichten Historie entfernt
-  werden? Dafür sind Sicherung und ein eigener Plan für sämtliche betroffenen
-  veröffentlichten Referenzen nötig. Ein Squash neuer Arbeit oder eine
-  `.gitignore`-Regel entfernt diese alten Git-Objekte nicht. Die unveränderte
-  lokale Experimentreferenz darf nicht beiläufig umgeschrieben werden.
+- Wann und mit welchem abgestimmten Ref-/Klon-Plan wird die am 2026-11-03
+  lokal abgeschlossene Datenbank-Historienbereinigung veröffentlicht? GitHub
+  enthält weiterhin die alte Historie; lokales Backup und Commit-Zuordnung
+  sind vorhanden. Push, Merge und GitHubs Standardbranch-Umstellung bleiben
+  separat zu beauftragen. Ein normaler Fetch kann die alte Historie erneut
+  einführen.
 
 Der eigenständige Produktumfang ist bestätigt und keine offene Frage.
 [Constraints](CONFIRMED_CONSTRAINTS.md), [Refactor](REFACTOR_PLAN.md).

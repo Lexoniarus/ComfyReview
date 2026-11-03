@@ -154,9 +154,14 @@ analysing images, prompts, LoRAs and sampler settings, including its native
 ComfyUI Generator. Game rules, character simulation, local language-model
 runtimes and game clients are outside this repository's active scope.
 
-The former experiments are preserved unchanged on the local reference branch
+The former experiment files are preserved on the local reference branch
 `reference/character-chronicles-experiments-2026-11-02` at
-`34c4abaca54053e4c46128d93b95e1fb89725163`. Do not reintroduce their runtime,
+`5e9157a7b9199c3ef40d08695607176fbed01a58`. On 2026-11-03 the owner authorized
+local removal of historical database blobs after a verified external backup of all original
+history, including original experiment commit
+`34c4abaca54053e4c46128d93b95e1fb89725163`. The reference branch now has
+rewritten ancestry; its tip files are unchanged. See `docs/IMPLEMENTATION_AUDIT.md`
+and `docs/OPERATIONS.md`. Do not reintroduce their runtime,
 resources or documentation into the standalone application. Local ignored
 experiment databases and outputs are retained; they are not runtime inputs.
 Historical output exclusion in offline import adapters remains supported.
